@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About SmartFit AI – Intelligent Fitness Store</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="index.html" class="brand-logo">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </span>
+          <span class="brand-text">SmartFit <span>AI</span></span>
+        </a>
+
+        <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <ul class="nav-links" id="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="products.html">Products</a></li>
+          <li><a href="ai-finder.html">AI Product Finder</a></li>
+          <li><a href="about.html" class="active">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+
+        <div class="nav-actions">
+          <a href="cart.html" class="cart-pill" aria-label="Shopping Cart">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+            <span>Cart</span>
+            <span class="cart-count">0</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <section class="page-banner">
+      <div class="container">
+        <span class="badge badge-neon">Introduction to Artificial Intelligence Project</span>
+        <h1>How SmartFit AI Works</h1>
+        <p>
+          SmartFit AI bridges modern fitness retail with explainable machine learning—helping
+          everyday athletes find equipment tailored to their physiology, skill level, and budget.
+        </p>
+      </div>
+    </section>
+
+    <main class="section">
+      <div class="container" style="display: grid; gap: 3rem;">
+        <div class="ai-promo-card">
+          <div>
+            <span class="badge badge-neon">Why Intelligent Fitness Shopping Matters</span>
+            <h2 class="section-title" style="margin-top: 0.75rem;">
+              Eliminating Guesswork From Fitness Gear Selection
+            </h2>
+            <p class="section-subtitle" style="max-width: 100%;">
+              Beginners often overspend on advanced equipment they do not need yet, while endurance
+              athletes struggle to filter through hundreds of generic accessories. SmartFit AI solves
+              this information overload by translating four simple customer inputs into mathematically
+              ranked gear recommendations.
+            </p>
+            <div style="margin-top: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+              <a href="ai-finder.html" class="btn btn-primary">Test the AI Engine</a>
+              <a href="products.html" class="btn btn-secondary">Browse CSV Dataset</a>
+            </div>
+          </div>
+          <div class="ai-promo-visual">
+            <img src="images/ai-fitness-coach.png" alt="SmartFit AI Pipeline Diagram" />
+          </div>
+        </div>
+
+        <div>
+          <span class="badge badge-neon">Under the Hood</span>
+          <h2 class="section-title">4-Stage Machine Learning Pipeline</h2>
+          <div class="features-grid" style="margin-top: 1.5rem;">
+            <article class="feature-card">
+              <div class="feature-icon">1</div>
+              <h3>Structured CSV Knowledge Base</h3>
+              <p>
+                Every product in <code>data/products.csv</code> is annotated with category, PKR
+                price, compatible fitness goals, skill level, and rich technical keywords.
+              </p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon">2</div>
+              <h3>TF-IDF Feature Vectorization</h3>
+              <p>
+                Scikit-learn's <code>TfidfVectorizer</code> converts product profiles and user
+                queries into weighted unigram and bigram numerical vectors.
+              </p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon">3</div>
+              <h3>Cosine Similarity &amp; Budget Fit</h3>
+              <p>
+                We compute the cosine angle between the user's vector and every product, combined
+                with a smooth PKR budget compatibility curve.
+              </p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon">4</div>
+              <h3>Explainable AI Reasons</h3>
+              <p>
+                Instead of a black-box score, SmartFit AI generates clear human-readable explanations
+                detailing goal alignment, budget savings, and similarity score.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-bottom" style="border-top: none; padding-top: 0;">
+          <span>© 2026 SmartFit AI – Your Intelligent Fitness Store.</span>
+          <span>Built with HTML5, CSS3, JS, Python Flask &amp; Scikit-learn</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="js/main.js"></script>
+  </body>
+</html>

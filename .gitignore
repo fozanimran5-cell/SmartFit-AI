@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Contact submissions
+/data/contact_messages.json
+
+# IDE / OS
+.vscode/
+.DS_Store
+Thumbs.db
