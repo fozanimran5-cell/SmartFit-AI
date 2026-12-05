@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}{{ trainer.user.full_name }} – Trainer Profile | SmartFit AI{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      {% if trainer.user.avatar_path %}
+        <img src="{{ url_for('static', filename=trainer.user.avatar_path) }}" alt="{{ trainer.user.full_name }}" class="avatar-circle avatar-lg" />
+      {% else %}
+        <div class="avatar-circle avatar-lg">{{ trainer.user.full_name[:1] }}</div>
+      {% endif %}
+      <div>
+        <div class="d-flex flex-wrap gap-2 mb-1">
+          {% if trainer.is_demo_seed %}
+            <span class="badge bg-secondary">Demo Seed Profile</span>
+          {% elif trainer.is_verified %}
+            <span class="badge-lime">Admin Verified Trainer</span>
+          {% else %}
+            <span class="badge bg-warning text-dark">Pending Verification</span>
+          {% endif %}
+          <span class="badge-purple">{{ trainer.training_type|capitalize }} Coaching</span>
+        </div>
+        <h1 class="fw-bold mb-0">{{ trainer.user.full_name }}</h1>
+        <p class="text-muted-sf small mb-0">{{ trainer.city }} ({{ trainer.service_area }}) · {{ trainer.years_experience }} Years Experience · ★ {{ "%.1f"|format(trainer.average_rating) }} ({{ trainer.total_reviews }})</p>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      {% if current_user.is_authenticated %}
+        <form method="POST" action="{{ url_for('trainers.toggle_favorite', trainer_id=trainer.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-outline-glass btn-sm">
+            <i class="fa-{% if is_favorite %}solid text-danger{% else %}regular{% endif %} fa-heart me-1"></i>
+            {{ 'Saved' if is_favorite else 'Save Trainer' }}
+          </button>
+        </form>
+      {% endif %}
+      <span class="fs-4 fw-bold text-lime ms-2">{{ trainer.session_price_pkr|pkr }}</span>
+    </div>
+  </div>
+</section>
+
+<section class="container py-4">
+  <div class="row g-4">
+    <!-- Left Profile & Reviews -->
+    <div class="col-lg-7">
+      <div class="glass-card p-4 mb-4">
+        <h5 class="fw-bold mb-2">About Coach</h5>
+        <p class="text-muted-sf">{{ trainer.bio }}</p>
+        <div class="row g-3 mt-2">
+          <div class="col-md-6">
+            <div class="small text-muted-sf">Qualifications</div>
+            <div class="fw-semibold">{{ trainer.qualifications }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="small text-muted-sf">Specializations</div>
+            <div class="fw-semibold text-lime">{{ trainer.specializations }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Certifications</h5>
+        {% if trainer.certifications %}
+          <div class="d-grid gap-2">
+            {% for cert in trainer.certifications %}
+              <div class="p-3 rounded-3 border border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+                <div>
+                  <div class="fw-semibold">{{ cert.title }}</div>
+                  <small class="text-muted-sf">{{ cert.issuing_org }}{% if cert.issue_year %} · {{ cert.issue_year }}{% endif %}</small>
+                </div>
+                {% if cert.verified_by_admin %}
+                  <span class="badge-lime">Verified</span>
+                {% else %}
+                  <span class="badge bg-secondary">Pending</span>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted-sf mb-0">No certifications uploaded yet.</p>
+        {% endif %}
+      </div>
+
+      <div class="glass-card p-4">
+        <h5 class="fw-bold mb-3">Verified Client Reviews ({{ reviews|length }})</h5>
+        {% for b in customer_bookings %}
+          {% if b.status == 'completed' and not b.review %}
+            <form method="POST" action="{{ url_for('trainers.review_booking', booking_id=b.id) }}" class="p-3 mb-3 rounded-3 border border-success bg-dark bg-opacity-50">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <div class="fw-bold text-lime small mb-2">Review your completed session ({{ b.booking_code }} · {{ b.session_date }})</div>
+              <div class="row g-2">
+                <div class="col-md-3">
+                  <select name="rating" class="form-select form-select-sm">
+                    <option value="5">5 Stars</option>
+                    <option value="4">4 Stars</option>
+                    <option value="3">3 Stars</option>
+                    <option value="2">2 Stars</option>
+                    <option value="1">1 Star</option>
+                  </select>
+                </div>
+                <div class="col-md-7">
+                  <input type="text" name="comment" class="form-control form-control-sm" placeholder="Share your training experience..." required />
+                </div>
+                <div class="col-md-2">
+                  <button type="submit" class="btn btn-sm btn-lime w-100">Post</button>
+                </div>
+              </div>
+            </form>
+          {% endif %}
+        {% endfor %}
+
+        {% if reviews %}
+          <div class="d-grid gap-3">
+            {% for r in reviews %}
+              <div class="p-3 rounded-3 border border-secondary border-opacity-25">
+                <div class="d-flex justify-content-between mb-1">
+                  <strong>{{ r.customer.full_name }}</strong>
+                  <span class="text-lime fw-bold">★ {{ r.rating }}/5</span>
+                </div>
+                <p class="small text-muted-sf mb-1">{{ r.comment }}</p>
+                <small class="text-muted-sf">{{ r.created_at.strftime('%d %b %Y') }}</small>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted-sf mb-0">No reviews yet. Complete a booked session to leave the first verified review.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Booking Workflow -->
+    <div class="col-lg-5">
+      <div class="glass-card p-4">
+        <h5 class="fw-bold mb-1">Book a Training Session</h5>
+        <p class="small text-muted-sf mb-3">
+          Select an available time slot. Double-bookings on the same date &amp; time are blocked automatically.
+        </p>
+
+        {% if slots %}
+          <div class="mb-3">
+            <div class="small fw-semibold mb-2">Weekly Availability Schedule:</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for s in slots %}
+                <span class="badge bg-dark border border-secondary">{{ s.day_name[:3] }} {{ s.start_time }}-{{ s.end_time }}</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if current_user.is_authenticated %}
+            <form method="POST" action="{{ url_for('trainers.book_trainer', trainer_id=trainer.id) }}" class="d-grid gap-3">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <div>
+                <label class="form-label small">1. Training Type</label>
+                <select name="training_type" id="booking-type" class="form-select">
+                  {% if trainer.training_type in ['online', 'both'] %}
+                    <option value="online">Online Video Coaching</option>
+                  {% endif %}
+                  {% if trainer.training_type in ['physical', 'both'] %}
+                    <option value="physical">Physical In-Person ({{ trainer.city }})</option>
+                  {% endif %}
+                </select>
+              </div>
+              <div>
+                <label class="form-label small">2. Time Slot</label>
+                <select name="availability_id" class="form-select" required>
+                  {% for s in slots %}
+                    <option value="{{ s.id }}">{{ s.day_name }} · {{ s.start_time }} – {{ s.end_time }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label class="form-label small">3. Session Date (must match slot day)</label>
+                <input type="date" name="session_date" class="form-control" required />
+              </div>
+              <div id="physical-loc-wrap" style="{% if trainer.training_type != 'physical' %}display:none;{% endif %}">
+                <label class="form-label small">4. Preferred Physical Location / Gym Address</label>
+                <input type="text" name="location_address" class="form-control" placeholder="e.g., DHA Phase 5 Gym or Home Studio" />
+              </div>
+              <div>
+                <label class="form-label small">Training Goals / Notes</label>
+                <textarea name="goals_note" class="form-control" rows="2" placeholder="Share what you want to work on..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-lime w-100">
+                Request Booking ({{ trainer.session_price_pkr|pkr }})
+              </button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-lime w-100">Sign In to Request Booking</a>
+          {% endif %}
+        {% else %}
+          <div class="alert alert-warning small mb-0">This trainer has not published availability slots yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const sel = document.getElementById('booking-type');
+    const wrap = document.getElementById('physical-loc-wrap');
+    if (sel && wrap) {
+      const toggle = () => {
+        wrap.style.display = sel.value === 'physical' ? 'block' : 'none';
+      };
+      sel.addEventListener('change', toggle);
+      toggle();
+    }
+  });
+</script>
+{% endblock %}

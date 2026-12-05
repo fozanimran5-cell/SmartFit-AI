@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Smart Workout Rescheduler | SmartFit AI{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="badge-purple mb-2 d-inline-block">Smart Recovery-Aware Scheduler</span>
+    <h1 class="fw-bold mb-1">Reschedule Missed Workout</h1>
+    <p class="text-muted-sf mb-0">Plan: {{ plan.title }} · Missed Day: {{ session_obj.day_name }} ({{ session_obj.focus_area }})</p>
+  </div>
+</section>
+
+<section class="container py-5">
+  <div class="glass-card p-4 p-md-5 mx-auto" style="max-width: 760px;">
+    <span class="badge-lime mb-2 d-inline-block">{{ proposal.strategy or 'Schedule Analysis' }}</span>
+    <h3 class="fw-bold mb-2">Suggested Schedule Adjustment</h3>
+    <p class="text-muted-sf mb-4">{{ proposal.reason }}</p>
+
+    {% if proposal.proposed_changes %}
+      <div class="d-grid gap-2 mb-4">
+        {% for c in proposal.proposed_changes %}
+          <div class="p-3 rounded-3 border border-secondary border-opacity-25 bg-dark bg-opacity-50 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-bold text-lime">{{ c.day_name }}</div>
+              <div class="small text-muted-sf">{{ c.new_focus }}</div>
+            </div>
+            <span class="badge-purple">{{ c.action.replace('_', ' ')|title }}</span>
+          </div>
+        {% endfor %}
+      </div>
+
+      <form method="POST" class="d-flex gap-3 flex-wrap">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" name="decision" value="accept" class="btn btn-lime">
+          <i class="fa-solid fa-check me-1"></i> Accept Suggested Schedule
+        </button>
+        <button type="submit" name="decision" value="reject" class="btn btn-outline-glass">
+          Reject &amp; Keep Original
+        </button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('ai.workout_generator') }}" class="btn btn-outline-glass">Back to Workout Plan</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

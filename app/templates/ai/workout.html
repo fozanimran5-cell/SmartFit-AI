@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}AI Workout Generator | SmartFit AI{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="badge-purple mb-2 d-inline-block">Personalized Training Plans</span>
+      <h1 class="fw-bold mb-1">AI Workout Generator &amp; Smart Rescheduler</h1>
+      <p class="text-muted-sf mb-0">
+        Create, save, edit, complete, and safely reschedule weekly training plans around your body stats and equipment.
+      </p>
+    </div>
+    <span class="badge {% if ai_status.configured %}badge-lime{% else %}badge-purple{% endif %}">
+      Engine: {{ ai_status.provider }}
+    </span>
+  </div>
+</section>
+
+<section class="container py-4">
+  <div class="row g-4">
+    <!-- Generator Form -->
+    <div class="col-lg-4">
+      <div class="glass-card p-4">
+        <h5 class="fw-bold mb-3">Generate New Plan</h5>
+        <form method="POST" action="{{ url_for('ai.generate_workout') }}" class="d-grid gap-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="row g-2">
+            <div class="col-4">
+              <label class="form-label small">Age</label>
+              <input type="number" name="age" class="form-control" value="{{ profile.age if profile and profile.age else 24 }}" min="13" max="90" required />
+            </div>
+            <div class="col-4">
+              <label class="form-label small">Height (cm)</label>
+              <input type="number" name="height_cm" class="form-control" value="{{ profile.height_cm|int if profile and profile.height_cm else 174 }}" min="110" max="240" required />
+            </div>
+            <div class="col-4">
+              <label class="form-label small">Weight (kg)</label>
+              <input type="number" step="0.1" name="weight_kg" class="form-control" value="{{ profile.current_weight_kg if profile and profile.current_weight_kg else 70 }}" min="35" max="250" required />
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label small">Fitness Goal</label>
+            <select name="fitness_goal" class="form-select">
+              {% for g in ["Muscle building", "Weight gain", "Fat loss", "Strength training", "General fitness"] %}
+                <option value="{{ g }}" {% if profile and profile.fitness_goal|lower == g|lower %}selected{% endif %}>{{ g }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Experience Level</label>
+              <select name="experience_level" class="form-select">
+                {% for lvl in ["Beginner", "Intermediate", "Advanced"] %}
+                  <option value="{{ lvl }}" {% if profile and profile.experience_level == lvl %}selected{% endif %}>{{ lvl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Workout Location</label>
+              <select name="location" class="form-select">
+                {% for loc in ["Home", "Gym", "Home & Gym", "Outdoor"] %}
+                  <option value="{{ loc }}" {% if profile and profile.preferred_location == loc %}selected{% endif %}>{{ loc }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label small">Available Equipment</label>
+            <input type="text" name="equipment" class="form-control" value="{{ profile.available_equipment if profile else 'Dumbbells, Resistance Bands' }}" required />
+          </div>
+
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Days / Week</label>
+              <select name="days_per_week" class="form-select">
+                {% for d in [3, 4, 5, 6] %}
+                  <option value="{{ d }}" {% if d == 4 %}selected{% endif %}>{{ d }} Days</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Duration (min)</label>
+              <input type="number" name="daily_duration_min" class="form-control" value="45" min="20" max="120" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-lime w-100">
+            <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Generate &amp; Save Workout Plan
+          </button>
+        </form>
+
+        {% if plans|length > 1 %}
+          <hr class="border-secondary border-opacity-25 my-4" />
+          <h6 class="fw-bold mb-2">Saved Plans</h6>
+          <div class="d-grid gap-2">
+            {% for p in plans %}
+              <form method="POST" action="{{ url_for('ai.activate_workout_plan', plan_id=p.id) }}" class="d-flex justify-content-between align-items-center p-2 rounded-3 border border-secondary border-opacity-25">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <div class="small text-truncate me-2">
+                  <div class="fw-semibold">{{ p.title }}</div>
+                  <span class="text-muted-sf">{{ p.fitness_goal }} · {{ p.days_per_week }}d</span>
+                </div>
+                {% if p.is_active %}
+                  <span class="badge-lime">Active</span>
+                {% else %}
+                  <button type="submit" class="btn btn-sm btn-outline-glass">Activate</button>
+                {% endif %}
+              </form>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Active Weekly Schedule -->
+    <div class="col-lg-8">
+      {% if active_plan %}
+        <div class="glass-card p-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+              <span class="badge-lime mb-2 d-inline-block">Active Plan · Source: {{ active_plan.ai_source }}</span>
+              <h3 class="fw-bold mb-1">{{ active_plan.title }}</h3>
+              <p class="text-muted-sf small mb-0">{{ active_plan.summary }}</p>
+            </div>
+            <div class="text-end small text-muted-sf">
+              <div><strong>Goal:</strong> {{ active_plan.fitness_goal }}</div>
+              <div><strong>Equipment:</strong> {{ active_plan.equipment }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-grid gap-3">
+          {% for s in active_plan.sessions %}
+            <div class="glass-card p-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                  <span class="badge {% if s.is_rest_day %}bg-secondary{% elif s.status == 'completed' %}badge-lime{% elif s.status == 'missed' %}bg-danger{% elif s.status == 'rescheduled' %}badge-purple{% else %}bg-primary{% endif %} me-2">
+                    {{ s.day_name }} · {{ s.status|upper }}
+                  </span>
+                  <h5 class="d-inline fw-bold mb-0">{{ s.focus_area }}</h5>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                  {% if not s.is_rest_day %}
+                    <form method="POST" action="{{ url_for('ai.complete_workout_session', session_id=s.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-sm {% if s.status == 'completed' %}btn-outline-glass{% else %}btn-lime{% endif %}">
+                        <i class="fa-solid fa-check me-1"></i> {{ 'Completed' if s.status == 'completed' else 'Mark Complete' }}
+                      </button>
+                    </form>
+                    {% if s.status != 'completed' and s.status != 'missed' %}
+                      <a href="{{ url_for('ai.reschedule_workout', session_id=s.id) }}" class="btn btn-sm btn-purple">
+                        <i class="fa-solid fa-calendar-days me-1"></i> Missed? Reschedule
+                      </a>
+                    {% endif %}
+                  {% endif %}
+                  <button class="btn btn-sm btn-outline-glass" type="button" data-bs-toggle="collapse" data-bs-target="#edit-sess-{{ s.id }}">
+                    Edit
+                  </button>
+                </div>
+              </div>
+
+              {% if s.is_rest_day %}
+                <p class="small text-muted-sf mb-0">Recovery, light walking, and mobility stretching.</p>
+              {% else %}
+                <div class="small text-muted-sf mb-2">Estimated Duration: {{ s.duration_min }} minutes</div>
+                <div class="table-responsive">
+                  <table class="table table-dark-glass table-sm align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th>Exercise</th>
+                        <th>Sets</th>
+                        <th>Reps</th>
+                        <th>Rest</th>
+                        <th>Form Cue</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for ex in s.exercises %}
+                        <tr>
+                          <td class="fw-semibold">{{ ex.name }}</td>
+                          <td>{{ ex.sets }}</td>
+                          <td>{{ ex.reps }}</td>
+                          <td>{{ ex.rest }}</td>
+                          <td class="small text-muted-sf">{{ ex.instructions }}</td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              {% endif %}
+
+              <!-- Inline Edit Collapse -->
+              <div class="collapse mt-3 pt-3 border-top border-secondary border-opacity-25" id="edit-sess-{{ s.id }}">
+                <form method="POST" action="{{ url_for('ai.edit_workout_session', session_id=s.id) }}" class="row g-2 align-items-end">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <div class="col-md-5">
+                    <label class="form-label small">Focus Area</label>
+                    <input type="text" name="focus_area" class="form-control form-control-sm" value="{{ s.focus_area }}" />
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label small">Min</label>
+                    <input type="number" name="duration_min" class="form-control form-control-sm" value="{{ s.duration_min }}" />
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small">Notes</label>
+                    <input type="text" name="notes" class="form-control form-control-sm" value="{{ s.notes or '' }}" placeholder="Optional note" />
+                  </div>
+                  <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-lime w-100">Save</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="glass-card p-5 text-center">
+          <h4>No Workout Plan Saved Yet</h4>
+          <p class="text-muted-sf mb-0">Fill out the generator form on the left to build your personalized weekly split.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

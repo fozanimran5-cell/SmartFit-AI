@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "api/**/*.py": {
+      "includeFiles": "{backend/**,frontend/**,data/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/index" }
+  ]
+}

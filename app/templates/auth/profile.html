@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}My Profile | SmartFit AI{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex align-items-center gap-3">
+    {% if current_user.avatar_path %}
+      <img src="{{ url_for('static', filename=current_user.avatar_path) }}" alt="Avatar" class="avatar-circle avatar-lg" />
+    {% else %}
+      <div class="avatar-circle avatar-lg">{{ current_user.full_name[:1] }}</div>
+    {% endif %}
+    <div>
+      <span class="badge-purple mb-1 d-inline-block text-uppercase">{{ current_user.role }} Profile</span>
+      <h1 class="fw-bold mb-0">{{ current_user.full_name }}</h1>
+      <p class="text-muted-sf small mb-0">{{ current_user.email }}</p>
+    </div>
+  </div>
+</section>
+
+<section class="container py-5">
+  <div class="glass-card p-4 p-md-5 mx-auto" style="max-width: 820px;">
+    <form method="POST" enctype="multipart/form-data">
+      {{ form.hidden_tag() }}
+      <h5 class="fw-bold mb-3">Account &amp; Profile Photo</h5>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">{{ form.full_name.label.text }}</label>
+          {{ form.full_name(class="form-control") }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">{{ form.phone.label.text }}</label>
+          {{ form.phone(class="form-control") }}
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">{{ form.avatar.label.text }}</label>
+          {{ form.avatar(class="form-control") }}
+        </div>
+      </div>
+
+      {% if current_user.role == 'customer' %}
+        <h5 class="fw-bold mb-3 pt-3 border-top border-secondary border-opacity-25">Fitness Profile &amp; AI Preferences</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">{{ form.age.label.text }}</label>
+            {{ form.age(class="form-control") }}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">{{ form.gender.label.text }}</label>
+            {{ form.gender(class="form-select") }}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">{{ form.height_cm.label.text }}</label>
+            {{ form.height_cm(class="form-control") }}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">{{ form.current_weight_kg.label.text }}</label>
+            {{ form.current_weight_kg(class="form-control") }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">{{ form.target_weight_kg.label.text }}</label>
+            {{ form.target_weight_kg(class="form-control") }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">{{ form.fitness_goal.label.text }}</label>
+            {{ form.fitness_goal(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">{{ form.experience_level.label.text }}</label>
+            {{ form.experience_level(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">{{ form.preferred_location.label.text }}</label>
+            {{ form.preferred_location(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">{{ form.daily_budget_pkr.label.text }}</label>
+            {{ form.daily_budget_pkr(class="form-control") }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">{{ form.city.label.text }}</label>
+            {{ form.city(class="form-control") }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">{{ form.available_equipment.label.text }}</label>
+            {{ form.available_equipment(class="form-control") }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">{{ form.dietary_preferences.label.text }}</label>
+            {{ form.dietary_preferences(class="form-control") }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">{{ form.food_allergies.label.text }}</label>
+            {{ form.food_allergies(class="form-control") }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">{{ form.area.label.text }}</label>
+            {{ form.area(class="form-control") }}
+          </div>
+          <div class="col-12">
+            <div class="form-check">
+              {{ form.ai_memory_consent(class="form-check-input") }}
+              <label class="form-check-label small">{{ form.ai_memory_consent.label.text }}</label>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
+      {{ form.submit(class="btn btn-lime") }}
+    </form>
+  </div>
+</section>
+{% endblock %}

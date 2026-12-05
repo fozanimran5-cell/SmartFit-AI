@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Products Catalog – SmartFit AI</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="index.html" class="brand-logo">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </span>
+          <span class="brand-text">SmartFit <span>AI</span></span>
+        </a>
+
+        <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <ul class="nav-links" id="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="products.html" class="active">Products</a></li>
+          <li><a href="ai-finder.html">AI Product Finder</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+
+        <div class="nav-actions">
+          <a href="cart.html" class="cart-pill" aria-label="Shopping Cart">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+            <span>Cart</span>
+            <span class="cart-count">0</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <section class="page-banner">
+      <div class="container">
+        <span class="badge badge-neon">Complete Gear Catalog</span>
+        <h1>Intelligent Fitness Equipment</h1>
+        <p>
+          Explore 24 performance-tested fitness products across 10 specialized categories. Search,
+          filter, and sort by Pakistani Rupees (PKR).
+        </p>
+      </div>
+    </section>
+
+    <main class="section">
+      <div class="container">
+        <!-- Search, Category Filter & Price Sort -->
+        <div class="filter-bar">
+          <div class="form-group">
+            <label for="search-input">Search Products</label>
+            <input
+              type="search"
+              id="search-input"
+              class="form-control"
+              placeholder="Search watches, dumbbells, shoes, cardio..."
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="category-select">Category</label>
+            <select id="category-select" class="form-control">
+              <option value="All">All Categories</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="sort-select">Sort By</label>
+            <select id="sort-select" class="form-control">
+              <option value="featured">Featured &amp; Top Rated</option>
+              <option value="price_asc">Price: Low to High (PKR)</option>
+              <option value="price_desc">Price: High to Low (PKR)</option>
+              <option value="rating_desc">Highest Rated</option>
+              <option value="name_asc">Name: A to Z</option>
+            </select>
+          </div>
+
+          <button type="button" id="reset-filters-btn" class="btn btn-secondary">Reset</button>
+        </div>
+
+        <div class="results-meta">
+          <span id="results-count">Loading catalog...</span>
+          <a href="ai-finder.html" style="color: var(--accent-neon); font-weight: 600;">
+            Need help choosing? Try AI Product Finder →
+          </a>
+        </div>
+
+        <div id="products-loader" class="loader">
+          <div class="spinner"></div>
+          <span>Fetching products from Flask API...</span>
+        </div>
+
+        <div id="products-error" class="alert alert-error" style="display: none;"></div>
+
+        <div id="products-empty" class="empty-state" style="display: none;">
+          <h3>No matching products found</h3>
+          <p>Try clearing your search term or switching to another category filter.</p>
+          <button type="button" id="empty-reset-btn" class="btn btn-primary btn-sm">
+            Show All Products
+          </button>
+        </div>
+
+        <div id="products-grid" class="products-grid"></div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-bottom" style="border-top: none; padding-top: 0;">
+          <span>© 2026 SmartFit AI – Your Intelligent Fitness Store.</span>
+          <span>All prices displayed in Pakistani Rupees (PKR)</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="js/main.js"></script>
+    <script src="js/products.js"></script>
+  </body>
+</html>

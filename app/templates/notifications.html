@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Notifications | SmartFit AI{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="badge-lime mb-2 d-inline-block">In-App Activity Feed</span>
+      <h1 class="fw-bold mb-1">Notifications</h1>
+      <p class="text-muted-sf mb-0">Stay updated on trainer bookings, order statuses, and account alerts.</p>
+    </div>
+    <form method="POST" action="{{ url_for('main.mark_all_notifications_read') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-outline-glass btn-sm">
+        <i class="fa-solid fa-check-double me-1"></i> Mark All as Read
+      </button>
+    </form>
+  </div>
+</section>
+
+<section class="container py-5">
+  {% if notifications %}
+    <div class="d-grid gap-3">
+      {% for n in notifications %}
+        <div class="glass-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3 {% if not n.is_read %}border-primary{% endif %}">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge {% if n.is_read %}bg-secondary{% else %}badge-lime{% endif %}">{{ n.category|upper }}</span>
+              <h5 class="mb-0 fw-bold">{{ n.title }}</h5>
+              {% if not n.is_read %}
+                <span class="badge bg-danger">Unread</span>
+              {% endif %}
+            </div>
+            <p class="text-muted-sf mb-1">{{ n.message }}</p>
+            <small class="text-muted-sf">{{ n.created_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+          </div>
+          <div class="d-flex gap-2">
+            {% if n.link_url %}
+              <form method="POST" action="{{ url_for('main.mark_notification_read', notif_id=n.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-purple btn-sm">Open</button>
+              </form>
+            {% elif not n.is_read %}
+              <form method="POST" action="{{ url_for('main.mark_notification_read', notif_id=n.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-outline-glass btn-sm">Mark Read</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="glass-card p-5 text-center">
+      <h4>No notifications yet</h4>
+      <p class="text-muted-sf mb-0">Booking confirmations, order updates, and account notices will appear here.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

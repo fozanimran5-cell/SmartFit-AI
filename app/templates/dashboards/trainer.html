@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Trainer Dashboard | SmartFit AI{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="badge-purple mb-1 d-inline-block">Personal Trainer Hub</span>
+      <h1 class="fw-bold mb-1">{{ current_user.full_name }}</h1>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        {% if trainer.verification_status == 'approved' %}
+          <span class="badge-lime">Verified &amp; Live on Marketplace</span>
+        {% elif trainer.verification_status == 'pending' %}
+          <span class="badge bg-warning text-dark">Pending Admin Verification</span>
+        {% else %}
+          <span class="badge bg-danger">Verification Rejected</span>
+        {% endif %}
+        <span class="small text-muted-sf">Rating: ★ {{ "%.1f"|format(trainer.average_rating) }} ({{ trainer.total_reviews }} reviews)</span>
+      </div>
+    </div>
+    <a href="{{ url_for('trainers.trainer_detail', trainer_id=trainer.id) }}" class="btn btn-outline-glass btn-sm">View Public Profile</a>
+  </div>
+</section>
+
+<section class="container py-4">
+  <div class="row g-4">
+    <!-- Left: Profile & Certifications -->
+    <div class="col-lg-5">
+      <div class="glass-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Edit Trainer Profile</h5>
+        <form method="POST" action="{{ url_for('trainers.update_trainer_profile') }}" enctype="multipart/form-data" class="d-grid gap-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Full Name</label>
+              <input type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Phone</label>
+              <input type="text" name="phone" class="form-control" value="{{ current_user.phone or '' }}" />
+            </div>
+          </div>
+          <div>
+            <label class="form-label small">Profile Picture</label>
+            <input type="file" name="avatar" class="form-control" />
+          </div>
+          <div class="row g-2">
+            <div class="col-4">
+              <label class="form-label small">City</label>
+              <input type="text" name="city" class="form-control" value="{{ trainer.city }}" required />
+            </div>
+            <div class="col-4">
+              <label class="form-label small">Area</label>
+              <input type="text" name="service_area" class="form-control" value="{{ trainer.service_area }}" />
+            </div>
+            <div class="col-4">
+              <label class="form-label small">Price (PKR)</label>
+              <input type="number" name="session_price_pkr" class="form-control" value="{{ trainer.session_price_pkr }}" min="300" required />
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Training Mode</label>
+              <select name="training_type" class="form-select">
+                <option value="both" {% if trainer.training_type == 'both' %}selected{% endif %}>Online &amp; Physical</option>
+                <option value="online" {% if trainer.training_type == 'online' %}selected{% endif %}>Online Only</option>
+                <option value="physical" {% if trainer.training_type == 'physical' %}selected{% endif %}>Physical Only</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Experience (Years)</label>
+              <input type="number" name="years_experience" class="form-control" value="{{ trainer.years_experience }}" min="0" max="50" />
+            </div>
+          </div>
+          <div>
+            <label class="form-label small">Qualifications</label>
+            <input type="text" name="qualifications" class="form-control" value="{{ trainer.qualifications }}" />
+          </div>
+          <div>
+            <label class="form-label small">Specializations</label>
+            <div class="d-flex flex-wrap gap-2">
+              {% for sp in specializations %}
+                <label class="form-check-label small border border-secondary border-opacity-50 rounded-pill px-2 py-1">
+                  <input type="checkbox" class="form-check-input me-1" name="specializations" value="{{ sp }}" {% if sp in trainer.specializations %}checked{% endif %} />
+                  {{ sp }}
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+          <div>
+            <label class="form-label small">Biography</label>
+            <textarea name="bio" class="form-control" rows="3">{{ trainer.bio }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-lime">Save Trainer Profile</button>
+        </form>
+      </div>
+
+      <!-- Certifications Upload -->
+      <div class="glass-card p-4">
+        <h5 class="fw-bold mb-3">Certifications</h5>
+        <form method="POST" action="{{ url_for('trainers.add_certification') }}" enctype="multipart/form-data" class="d-grid gap-2 mb-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="text" name="title" class="form-control form-control-sm" placeholder="Certification Title (e.g. ACE-CPT)" required />
+          <div class="row g-2">
+            <div class="col-8"><input type="text" name="issuing_org" class="form-control form-control-sm" placeholder="Issuing Organization" required /></div>
+            <div class="col-4"><input type="number" name="issue_year" class="form-control form-control-sm" placeholder="Year" /></div>
+          </div>
+          <input type="file" name="document" class="form-control form-control-sm" />
+          <button type="submit" class="btn btn-sm btn-purple">Upload Certification</button>
+        </form>
+        {% for c in certs %}
+          <div class="p-2 rounded-3 border border-secondary border-opacity-25 small d-flex justify-content-between mb-2">
+            <span>{{ c.title }} ({{ c.issuing_org }})</span>
+            <span class="{% if c.verified_by_admin %}text-lime{% else %}text-warning{% endif %}">{{ 'Verified' if c.verified_by_admin else 'Pending' }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Right: Availability, Bookings & Reviews -->
+    <div class="col-lg-7">
+      <!-- Availability Manager -->
+      <div class="glass-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Weekly Availability Slots</h5>
+        <form method="POST" action="{{ url_for('trainers.add_availability') }}" class="row g-2 align-items-end mb-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="col-md-4">
+            <label class="form-label small">Day</label>
+            <select name="day_of_week" class="form-select form-select-sm">
+              <option value="0">Monday</option>
+              <option value="1">Tuesday</option>
+              <option value="2">Wednesday</option>
+              <option value="3">Thursday</option>
+              <option value="4">Friday</option>
+              <option value="5">Saturday</option>
+              <option value="6">Sunday</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small">Start</label>
+            <input type="time" name="start_time" class="form-control form-control-sm" value="18:00" required />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small">End</label>
+            <input type="time" name="end_time" class="form-control form-control-sm" value="19:00" required />
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-lime w-100">+ Add</button>
+          </div>
+        </form>
+
+        <div class="d-flex flex-wrap gap-2">
+          {% for sl in slots %}
+            <form method="POST" action="{{ url_for('trainers.delete_availability', slot_id=sl.id) }}" class="d-inline-flex align-items-center gap-2 px-2 py-1 rounded-pill border border-secondary">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <span class="small">{{ sl.day_name[:3] }} {{ sl.start_time }}-{{ sl.end_time }}</span>
+              <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="Remove">&times;</button>
+            </form>
+          {% else %}
+            <span class="small text-muted-sf">No availability slots configured yet.</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Bookings Queue -->
+      <div class="glass-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Booking Requests &amp; Upcoming Sessions ({{ bookings|length }})</h5>
+        {% if bookings %}
+          <div class="d-grid gap-3">
+            {% for b in bookings %}
+              <div class="p-3 rounded-3 border border-secondary border-opacity-25">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                  <div>
+                    <span class="badge-purple me-2">{{ b.status|upper }}</span>
+                    <strong>{{ b.customer.full_name }}</strong>
+                    <span class="small text-muted-sf">({{ b.booking_code }})</span>
+                  </div>
+                  <span class="text-lime fw-bold">{{ b.price_pkr|pkr }}</span>
+                </div>
+                <div class="small text-muted-sf mb-2">
+                  {{ b.session_date.strftime('%A, %d %b %Y') }} · {{ b.start_time }}-{{ b.end_time }} · {{ b.training_type|capitalize }}
+                  {% if b.location_address %} ({{ b.location_address }}){% endif %}
+                </div>
+                {% if b.goals_note %}
+                  <div class="small mb-2"><em>"{{ b.goals_note }}"</em></div>
+                {% endif %}
+
+                {% if b.status == 'pending' %}
+                  <div class="d-flex gap-2">
+                    <form method="POST" action="{{ url_for('trainers.update_booking_status', booking_id=b.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <input type="hidden" name="status" value="accepted" />
+                      <button type="submit" class="btn btn-sm btn-lime">Accept</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('trainers.update_booking_status', booking_id=b.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <input type="hidden" name="status" value="rejected" />
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                    </form>
+                  </div>
+                {% elif b.status == 'accepted' %}
+                  <form method="POST" action="{{ url_for('trainers.update_booking_status', booking_id=b.id) }}" class="d-flex gap-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="status" value="completed" />
+                    <input type="text" name="trainer_note" class="form-control form-control-sm" placeholder="Session feedback note (optional)" />
+                    <button type="submit" class="btn btn-sm btn-lime text-nowrap">Mark Completed</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted-sf mb-0">No booking requests yet.</p>
+        {% endif %}
+      </div>
+
+      <!-- Reviews -->
+      <div class="glass-card p-4">
+        <h5 class="fw-bold mb-3">Client Reviews ({{ reviews|length }})</h5>
+        {% for r in reviews %}
+          <div class="p-3 rounded-3 border border-secondary border-opacity-25 mb-2">
+            <div class="d-flex justify-content-between small">
+              <strong>{{ r.customer.full_name }}</strong>
+              <span class="text-lime">★ {{ r.rating }}/5</span>
+            </div>
+            <p class="small text-muted-sf mb-0 mt-1">{{ r.comment }}</p>
+          </div>
+        {% else %}
+          <p class="small text-muted-sf mb-0">No client reviews yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

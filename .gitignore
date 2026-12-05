@@ -1,14 +1,31 @@
 # Python
 __pycache__/
 *.py[cod]
+*.egg-info/
+.pytest_cache/
 .venv/
 venv/
-.env
+instance/
+*.db
+*.sqlite
+*.sqlite3
 
-# Contact submissions
-/data/contact_messages.json
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# User uploads
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+
+# Contact & local logs
+data/contact_messages.json
 
 # IDE / OS
 .vscode/
 .DS_Store
 Thumbs.db
+.vercel
+
+.env*

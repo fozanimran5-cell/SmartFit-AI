@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Create Account | SmartFit AI{% endblock %}
+{% block content %}
+<section class="container py-5">
+  <div class="glass-card p-4 p-md-5 mx-auto" style="max-width: 600px;">
+    <span class="badge-lime mb-2 d-inline-block">Join SmartFit AI</span>
+    <h1 class="fw-bold mb-1">Create Your Account</h1>
+    <p class="text-muted-sf small mb-4">Register as a Customer or apply as a Personal Trainer.</p>
+
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">{{ form.full_name.label.text }}</label>
+          {{ form.full_name(class="form-control", placeholder="Ali Raza") }}
+          {% for err in form.full_name.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">{{ form.city.label.text }}</label>
+          {{ form.city(class="form-control", placeholder="Lahore") }}
+          {% for err in form.city.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">{{ form.email.label.text }}</label>
+          {{ form.email(class="form-control", placeholder="you@example.com") }}
+          {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">{{ form.phone.label.text }}</label>
+          {{ form.phone(class="form-control", placeholder="+92-300-1234567") }}
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">{{ form.role.label.text }}</label>
+          {{ form.role(class="form-select") }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">{{ form.password.label.text }}</label>
+          {{ form.password(class="form-control", placeholder="Minimum 6 characters") }}
+          {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">{{ form.confirm_password.label.text }}</label>
+          {{ form.confirm_password(class="form-control", placeholder="Repeat password") }}
+          {% for err in form.confirm_password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="col-12 pt-2">
+          {{ form.submit(class="btn btn-lime w-100") }}
+        </div>
+      </div>
+    </form>
+
+    <p class="text-center text-muted-sf small mt-4 mb-0">
+      Already have an account? <a href="{{ url_for('auth.login') }}" class="text-lime fw-semibold">Sign in here</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

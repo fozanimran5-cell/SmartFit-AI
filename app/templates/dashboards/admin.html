@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | SmartFit AI{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="badge-lime mb-1 d-inline-block">Administrator Control Center</span>
+    <h1 class="fw-bold mb-1">SmartFit AI Admin Panel</h1>
+    <p class="text-muted-sf mb-0">Manage users, verify personal trainers, control store products &amp; orders, and configure food benchmarks.</p>
+  </div>
+</section>
+
+<section class="container py-4">
+  <!-- Live Platform Analytics -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-2">
+      <div class="stat-tile"><div class="stat-num">{{ analytics.total_users }}</div><div class="small text-muted-sf">Users</div></div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="stat-tile"><div class="stat-num">{{ analytics.trainers_count }}</div><div class="small text-muted-sf">Trainers ({{ analytics.pending_trainers }} pend)</div></div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="stat-tile"><div class="stat-num">{{ analytics.total_bookings }}</div><div class="small text-muted-sf">Bookings</div></div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="stat-tile"><div class="stat-num">{{ analytics.total_orders }}</div><div class="small text-muted-sf">Orders</div></div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="stat-tile"><div class="stat-num">{{ analytics.total_products }}</div><div class="small text-muted-sf">Products</div></div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="stat-tile"><div class="stat-num" style="font-size:1.25rem;">{{ analytics.gross_order_revenue_pkr|pkr }}</div><div class="small text-muted-sf">Order Volume</div></div>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <ul class="nav nav-pills mb-4 gap-2" id="adminTabs" role="tablist">
+    <li class="nav-item"><button class="btn btn-sm btn-lime active" data-bs-toggle="pill" data-bs-target="#tab-trainers" type="button">Trainers ({{ trainers|length }})</button></li>
+    <li class="nav-item"><button class="btn btn-sm btn-outline-glass" data-bs-toggle="pill" data-bs-target="#tab-users" type="button">Users ({{ users|length }})</button></li>
+    <li class="nav-item"><button class="btn btn-sm btn-outline-glass" data-bs-toggle="pill" data-bs-target="#tab-products" type="button">Products ({{ products|length }})</button></li>
+    <li class="nav-item"><button class="btn btn-sm btn-outline-glass" data-bs-toggle="pill" data-bs-target="#tab-orders" type="button">Orders ({{ orders|length }})</button></li>
+    <li class="nav-item"><button class="btn btn-sm btn-outline-glass" data-bs-toggle="pill" data-bs-target="#tab-bookings" type="button">Bookings ({{ bookings|length }})</button></li>
+    <li class="nav-item"><button class="btn btn-sm btn-outline-glass" data-bs-toggle="pill" data-bs-target="#tab-foods" type="button">Food Rates</button></li>
+  </ul>
+
+  <div class="tab-content">
+    <!-- Trainers Verification Tab -->
+    <div class="tab-pane fade show active" id="tab-trainers">
+      <div class="glass-card p-4 table-responsive">
+        <h5 class="fw-bold mb-3">Trainer Applications &amp; Verification</h5>
+        <table class="table table-dark-glass align-middle mb-0">
+          <thead><tr><th>Name</th><th>City</th><th>Rate</th><th>Qualifications</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for t in trainers %}
+              <tr>
+                <td>
+                  <strong>{{ t.user.full_name }}</strong>
+                  {% if t.is_demo_seed %}<span class="badge bg-secondary ms-1">Demo</span>{% endif %}
+                  <div class="small text-muted-sf">{{ t.user.email }}</div>
+                </td>
+                <td>{{ t.city }}</td>
+                <td class="text-lime">{{ t.session_price_pkr|pkr }}</td>
+                <td class="small">{{ t.qualifications }}</td>
+                <td><span class="badge {% if t.verification_status == 'approved' %}badge-lime{% elif t.verification_status == 'pending' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ t.verification_status|upper }}</span></td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <form method="POST" action="{{ url_for('dashboards.admin_verify_trainer', trainer_id=t.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <input type="hidden" name="action" value="approve" />
+                      <button type="submit" class="btn btn-sm btn-lime">Approve</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('dashboards.admin_verify_trainer', trainer_id=t.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <input type="hidden" name="action" value="reject" />
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Users Management Tab -->
+    <div class="tab-pane fade" id="tab-users">
+      <div class="glass-card p-4 table-responsive">
+        <h5 class="fw-bold mb-3">All Registered Accounts</h5>
+        <table class="table table-dark-glass align-middle mb-0">
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td>{{ u.full_name }}</td>
+                <td class="small text-muted-sf">{{ u.email }}</td>
+                <td><span class="badge-purple">{{ u.role|upper }}</span></td>
+                <td><span class="badge {% if u.is_active %}badge-lime{% else %}bg-danger{% endif %}">{{ 'Active' if u.is_active else 'Suspended' }}</span></td>
+                <td>
+                  {% if u.id != current_user.id %}
+                    <form method="POST" action="{{ url_for('dashboards.admin_toggle_user', user_id=u.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-sm btn-outline-glass">{{ 'Suspend' if u.is_active else 'Activate' }}</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Products & Categories Management Tab -->
+    <div class="tab-pane fade" id="tab-products">
+      <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+          <div class="glass-card p-4">
+            <h5 class="fw-bold mb-3">Add New Product</h5>
+            <form method="POST" action="{{ url_for('dashboards.admin_add_product') }}" enctype="multipart/form-data" class="row g-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <div class="col-md-3"><input type="text" name="sku" class="form-control form-control-sm" placeholder="SKU (e.g. SF-099)" required /></div>
+              <div class="col-md-5"><input type="text" name="name" class="form-control form-control-sm" placeholder="Product Name" required /></div>
+              <div class="col-md-4">
+                <select name="category_id" class="form-select form-select-sm">
+                  {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-3"><input type="number" name="price_pkr" class="form-control form-control-sm" placeholder="Price PKR" required /></div>
+              <div class="col-md-2"><input type="number" name="stock" class="form-control form-control-sm" placeholder="Stock" value="15" required /></div>
+              <div class="col-md-4"><input type="text" name="fitness_goal" class="form-control form-control-sm" placeholder="Goal (e.g. Muscle Building)" /></div>
+              <div class="col-md-3">
+                <select name="experience_level" class="form-select form-select-sm">
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+              </div>
+              <div class="col-md-8"><input type="text" name="short_description" class="form-control form-control-sm" placeholder="Short description" required /></div>
+              <div class="col-md-4"><input type="file" name="image_file" class="form-control form-control-sm" /></div>
+              <div class="col-12 d-flex justify-content-between align-items-center mt-2">
+                <label class="small"><input type="checkbox" name="is_featured" value="1" class="form-check-input me-1" /> Featured on Homepage</label>
+                <button type="submit" class="btn btn-sm btn-lime">+ Add Product</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="glass-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Add Category</h5>
+            <form method="POST" action="{{ url_for('dashboards.admin_add_category') }}" class="d-grid gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <input type="text" name="name" class="form-control form-control-sm" placeholder="Category Name" required />
+              <input type="text" name="description" class="form-control form-control-sm" placeholder="Description" />
+              <button type="submit" class="btn btn-sm btn-purple">Add Category</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card p-4 table-responsive">
+        <table class="table table-dark-glass table-sm align-middle mb-0">
+          <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Price PKR</th><th>Stock</th><th>Flags</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for p in products %}
+              <tr>
+                <form method="POST" action="{{ url_for('dashboards.admin_edit_product', product_id=p.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <td class="small">{{ p.sku }}</td>
+                  <td><input type="text" name="name" class="form-control form-control-sm" value="{{ p.name }}" /></td>
+                  <td class="small">{{ p.category.name }}</td>
+                  <td><input type="number" name="price_pkr" class="form-control form-control-sm" value="{{ p.price_pkr }}" style="width: 95px;" /></td>
+                  <td><input type="number" name="stock" class="form-control form-control-sm" value="{{ p.stock }}" style="width: 72px;" /></td>
+                  <td class="small">
+                    <label class="d-block"><input type="checkbox" name="is_featured" value="1" {% if p.is_featured %}checked{% endif %} /> Feat</label>
+                    <label class="d-block"><input type="checkbox" name="is_active" value="1" {% if p.is_active %}checked{% endif %} /> Active</label>
+                  </td>
+                  <td>
+                    <div class="d-flex gap-1">
+                      <button type="submit" class="btn btn-sm btn-lime">Save</button>
+                </form>
+                      <form method="POST" action="{{ url_for('dashboards.admin_delete_product', product_id=p.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Del</button>
+                      </form>
+                    </div>
+                  </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Orders Management Tab -->
+    <div class="tab-pane fade" id="tab-orders">
+      <div class="glass-card p-4 table-responsive">
+        <h5 class="fw-bold mb-3">Store Orders</h5>
+        <table class="table table-dark-glass align-middle mb-0">
+          <thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Update</th></tr></thead>
+          <tbody>
+            {% for o in orders %}
+              <tr>
+                <td><a href="{{ url_for('store.order_detail', order_id=o.id) }}" class="text-lime fw-bold">{{ o.order_number }}</a></td>
+                <td>{{ o.shipping_name }} ({{ o.shipping_city }})</td>
+                <td class="text-lime">{{ o.total_pkr|pkr }}</td>
+                <td class="small">{{ o.payment_method|upper }} ({{ o.payment_status }})</td>
+                <td><span class="badge-purple">{{ o.status|upper }}</span></td>
+                <td>
+                  <form method="POST" action="{{ url_for('dashboards.admin_update_order_status', order_id=o.id) }}" class="d-flex gap-1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <select name="status" class="form-select form-select-sm" style="width: 140px;">
+                      {% for st in ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'] %}
+                        <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st|capitalize }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-lime">Update</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Bookings Management Tab -->
+    <div class="tab-pane fade" id="tab-bookings">
+      <div class="glass-card p-4 table-responsive">
+        <h5 class="fw-bold mb-3">All Trainer Bookings</h5>
+        <table class="table table-dark-glass align-middle mb-0">
+          <thead><tr><th>Code</th><th>Customer</th><th>Trainer</th><th>Date &amp; Time</th><th>Mode</th><th>Price</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for b in bookings %}
+              <tr>
+                <td>{{ b.booking_code }}</td>
+                <td>{{ b.customer.full_name }}</td>
+                <td>{{ b.trainer.user.full_name }}</td>
+                <td>{{ b.session_date }} · {{ b.start_time }}</td>
+                <td>{{ b.training_type }}</td>
+                <td class="text-lime">{{ b.price_pkr|pkr }}</td>
+                <td><span class="badge-purple">{{ b.status|upper }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Configurable Pakistani Food Rates Tab -->
+    <div class="tab-pane fade" id="tab-foods">
+      <div class="glass-card p-4 table-responsive">
+        <h5 class="fw-bold mb-3">Configurable Pakistani Food Price Estimates (PKR)</h5>
+        <table class="table table-dark-glass table-sm align-middle mb-0">
+          <thead><tr><th>Food Item</th><th>Unit</th><th>Est. kcal</th><th>Est. PKR</th><th>Update</th></tr></thead>
+          <tbody>
+            {% for f in foods %}
+              <tr>
+                <td>{{ f.food_name }}</td>
+                <td class="text-muted-sf">{{ f.unit }}</td>
+                <td>{{ f.calories_per_unit }}</td>
+                <td>
+                  <form method="POST" action="{{ url_for('dashboards.admin_update_food_price', food_id=f.id) }}" class="d-flex gap-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="number" name="estimated_price_pkr" class="form-control form-control-sm" value="{{ f.estimated_price_pkr }}" style="width: 90px;" />
+                </td>
+                <td>
+                    <button type="submit" class="btn btn-sm btn-lime">Save</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

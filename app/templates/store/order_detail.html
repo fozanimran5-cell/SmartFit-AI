@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.order_number }} | SmartFit Store{% endblock %}
+{% block content %}
+<section class="container py-5">
+  <a href="{{ url_for('store.order_history') }}" class="btn btn-sm btn-outline-glass mb-4">← All Orders</a>
+
+  <div class="glass-card p-4 p-md-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+      <div>
+        <span class="badge-lime mb-2 d-inline-block">Order {{ order.order_number }}</span>
+        <h2 class="fw-bold mb-1">Status: {{ order.status|upper }}</h2>
+        <p class="small text-muted-sf mb-0">
+          Payment: {{ 'Cash on Delivery' if order.payment_method == 'cod' else 'Simulated Card Demo' }} ({{ order.payment_status }})
+        </p>
+      </div>
+      {% if order.status in ['pending', 'confirmed'] %}
+        <form method="POST" action="{{ url_for('store.cancel_order', order_id=order.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-sm btn-outline-danger">Cancel Order</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <!-- Status Progress Bar -->
+    {% set steps = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] %}
+    {% if order.status != 'cancelled' %}
+      <div class="row g-2 mb-4 text-center">
+        {% set current_idx = steps.index(order.status) if order.status in steps else 0 %}
+        {% for st in steps %}
+          <div class="col">
+            <div class="p-2 rounded-3 small fw-semibold {% if loop.index0 <= current_idx %}bg-success bg-opacity-25 text-lime border border-success{% else %}bg-dark text-muted-sf border border-secondary border-opacity-25{% endif %}">
+              {{ st|capitalize }}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="row g-4">
+      <div class="col-md-7">
+        <h6 class="fw-bold mb-3">Ordered Items</h6>
+        <div class="table-responsive">
+          <table class="table table-dark-glass table-sm mb-0">
+            <thead>
+              <tr><th>Product</th><th>Price</th><th>Qty</th><th>Total</th></tr>
+            </thead>
+            <tbody>
+              {% for item in order.items %}
+                <tr>
+                  <td>{{ item.product_name }}</td>
+                  <td>{{ item.unit_price_pkr|pkr }}</td>
+                  <td>{{ item.quantity }}</td>
+                  <td class="text-lime fw-bold">{{ item.line_total_pkr|pkr }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col-md-5">
+        <h6 class="fw-bold mb-2">Delivery Address</h6>
+        <p class="small text-muted-sf mb-3">
+          {{ order.shipping_name }}<br />
+          {{ order.shipping_phone }}<br />
+          {{ order.shipping_address }}, {{ order.shipping_city }}
+        </p>
+        <div class="d-flex justify-content-between small"><span>Subtotal</span><span>{{ order.subtotal_pkr|pkr }}</span></div>
+        <div class="d-flex justify-content-between small"><span>Shipping</span><span>{{ order.shipping_pkr|pkr }}</span></div>
+        <div class="d-flex justify-content-between fs-5 fw-bold mt-2"><span>Total</span><span class="text-lime">{{ order.total_pkr|pkr }}</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

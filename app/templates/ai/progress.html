@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}AI Progress Analyzer | SmartFit AI{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="badge-purple mb-2 d-inline-block">Interactive Chart.js Analytics</span>
+    <h1 class="fw-bold mb-1">AI Fitness Progress Analyzer</h1>
+    <p class="text-muted-sf mb-0">
+      Record body weight, measurements, steps, and workouts to track trends and receive practical AI recommendations.
+    </p>
+  </div>
+</section>
+
+<section class="container py-4">
+  <div class="row g-4">
+    <!-- Log Form -->
+    <div class="col-lg-4">
+      <div class="glass-card p-4">
+        <h5 class="fw-bold mb-3">Log Progress Entry</h5>
+        <form method="POST" class="d-grid gap-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Date</label>
+              <input type="date" name="recorded_date" class="form-control" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Weight (kg)</label>
+              <input type="number" step="0.1" name="weight_kg" class="form-control" value="{{ profile.current_weight_kg if profile and profile.current_weight_kg else 70 }}" required />
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Height (cm)</label>
+              <input type="number" step="0.1" name="height_cm" class="form-control" value="{{ profile.height_cm if profile and profile.height_cm else 174 }}" />
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Waist (cm)</label>
+              <input type="number" step="0.1" name="waist_cm" class="form-control" placeholder="Optional" />
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Active Minutes</label>
+              <input type="number" name="active_minutes" class="form-control" value="45" min="0" max="600" />
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Daily Steps</label>
+              <input type="number" name="steps" class="form-control" value="7500" min="0" max="100000" />
+            </div>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="workout_completed" value="1" id="wkDone" checked />
+            <label class="form-check-label small" for="wkDone">Completed planned workout</label>
+          </div>
+          <div>
+            <label class="form-label small">Progress Note</label>
+            <input type="text" name="goal_note" class="form-control" placeholder="Energy, strength PR, or diet note" />
+          </div>
+          <button type="submit" class="btn btn-lime w-100">Save Progress Entry</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Charts & AI Insights -->
+    <div class="col-lg-8">
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="stat-tile">
+            <div class="stat-num">{{ analysis.stats.latest_weight_kg if analysis.has_data else '--' }} kg</div>
+            <div class="small text-muted-sf">Latest Weight</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-tile">
+            <div class="stat-num">{{ '%+.1f'|format(analysis.stats.weight_change_kg) if analysis.has_data else '0.0' }} kg</div>
+            <div class="small text-muted-sf">Net Change</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-tile">
+            <div class="stat-num">{{ analysis.stats.workout_completion_pct if analysis.has_data else 0 }}%</div>
+            <div class="small text-muted-sf">Workout Completion</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="stat-tile">
+            <div class="stat-num">{{ analysis.stats.goal_completion_pct if analysis.has_data else 0 }}%</div>
+            <div class="small text-muted-sf">Goal Progress</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="fw-bold mb-0"><i class="fa-solid fa-brain text-lime me-2"></i>AI Progress Report</h5>
+          <span class="badge-purple">{{ analysis.ai_source }}</span>
+        </div>
+        <div class="small text-muted-sf" style="white-space: pre-wrap;">{{ analysis.summary }}</div>
+      </div>
+
+      <div class="glass-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Weight &amp; Activity Trend</h5>
+        <canvas id="progressChart" height="120"></canvas>
+      </div>
+
+      <div class="glass-card p-4">
+        <h5 class="fw-bold mb-3">Historical Records</h5>
+        {% if records %}
+          <div class="table-responsive">
+            <table class="table table-dark-glass table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Weight</th>
+                  <th>BMI</th>
+                  <th>Active Min</th>
+                  <th>Steps</th>
+                  <th>Workout</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in records %}
+                  <tr>
+                    <td>{{ r.recorded_date.strftime('%d %b %Y') }}</td>
+                    <td class="fw-bold text-lime">{{ r.weight_kg }} kg</td>
+                    <td>{{ r.bmi or '-' }}</td>
+                    <td>{{ r.active_minutes }}</td>
+                    <td>{{ r.steps }}</td>
+                    <td>{% if r.workout_completed %}<span class="badge-lime">Done</span>{% else %}<span class="badge bg-secondary">Rest/Skip</span>{% endif %}</td>
+                    <td class="small text-muted-sf">{{ r.goal_note or '-' }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted-sf small mb-0">No progress entries logged yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const dateInput = document.querySelector('input[name="recorded_date"]');
+    if (dateInput && !dateInput.value) {
+      dateInput.value = new Date().toISOString().split('T')[0];
+    }
+
+    const ctx = document.getElementById('progressChart');
+    const labels = {{ chart_labels|tojson }};
+    const weights = {{ chart_weights|tojson }};
+    const mins = {{ chart_minutes|tojson }};
+
+    if (ctx && labels.length > 0 && window.Chart) {
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Weight (kg)',
+              data: weights,
+              borderColor: '#A3FF12',
+              backgroundColor: 'rgba(163, 255, 18, 0.16)',
+              tension: 0.35,
+              fill: true,
+              yAxisID: 'y',
+            },
+            {
+              label: 'Active Minutes',
+              data: mins,
+              borderColor: '#8B5CF6',
+              backgroundColor: 'rgba(139, 92, 246, 0.15)',
+              tension: 0.35,
+              yAxisID: 'y1',
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: '#F8FAFC' } } },
+          scales: {
+            x: { ticks: { color: '#9AA7BD' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+            y: { type: 'linear', position: 'left', ticks: { color: '#A3FF12' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+            y1: { type: 'linear', position: 'right', ticks: { color: '#C4B5FD' }, grid: { drawOnChartArea: false } },
+          },
+        },
+      });
+    }
+  });
+</script>
+{% endblock %}

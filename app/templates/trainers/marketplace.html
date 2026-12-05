@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Personal Trainer Marketplace | SmartFit AI{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="badge-purple mb-2 d-inline-block">Verified Coaches · Online &amp; Physical</span>
+      <h1 class="fw-bold mb-1">Personal Trainer Marketplace</h1>
+      <p class="text-muted-sf mb-0">
+        Search certified coaches across Pakistan, filter by city, specialization, PKR price &amp; rating, compare trainers, and book real slots.
+      </p>
+    </div>
+    <button class="btn btn-lime btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#aiTrainerMatcher">
+      <i class="fa-solid fa-wand-magic-sparkles me-1"></i> AI Trainer Match
+    </button>
+  </div>
+</section>
+
+<section class="container py-4">
+  <!-- AI Trainer Matching Panel -->
+  <div class="collapse {% if ai_matches %}show{% endif %} mb-4" id="aiTrainerMatcher">
+    <div class="glass-card p-4 border-primary">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-robot text-lime me-2"></i>AI Trainer Matching (TF-IDF + Location &amp; Budget)</h5>
+      <form method="GET" class="row g-2 align-items-end">
+        <input type="hidden" name="ai_match" value="1" />
+        <div class="col-md-3">
+          <label class="form-label small">Fitness Goal</label>
+          <select name="ai_goal" class="form-select">
+            {% for g in specializations %}
+              <option value="{{ g }}">{{ g }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">City</label>
+          <input type="text" name="ai_city" class="form-control" value="{{ request.args.get('ai_city', 'Lahore') }}" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Max Budget (PKR)</label>
+          <input type="number" name="ai_budget" class="form-control" value="{{ request.args.get('ai_budget', 3500) }}" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Training Type</label>
+          <select name="ai_type" class="form-select">
+            <option value="both">Online or Physical</option>
+            <option value="online">Online</option>
+            <option value="physical">Physical</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-purple w-100">Find Best Match</button>
+        </div>
+      </form>
+
+      {% if ai_matches %}
+        <div class="row g-3 mt-3">
+          {% for m in ai_matches %}
+            {% set t = m.trainer %}
+            <div class="col-md-4">
+              <div class="p-3 rounded-4 border border-success bg-dark bg-opacity-75 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="badge-lime">{{ m.match_percent }}% AI Match</span>
+                  <span class="small text-lime fw-bold">{{ t.session_price_pkr|pkr }}</span>
+                </div>
+                <h6 class="fw-bold mb-1">{{ t.user.full_name }}</h6>
+                <small class="text-muted-sf mb-2">{{ t.city }} · {{ t.training_type|capitalize }}</small>
+                <ul class="small text-muted-sf ps-3 flex-grow-1">
+                  {% for r in m.reasons %}<li>{{ r }}</li>{% endfor %}
+                </ul>
+                <a href="{{ url_for('trainers.trainer_detail', trainer_id=t.id) }}" class="btn btn-sm btn-lime w-100">View &amp; Book</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <form method="GET" class="glass-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small">Search Name / Area</label>
+        <input type="search" name="search" class="form-control" value="{{ filters.search }}" placeholder="Name, DHA, strength..." />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">City</label>
+        <select name="city" class="form-select">
+          <option value="All">All Cities</option>
+          {% for c in cities %}
+            <option value="{{ c }}" {% if filters.city|lower == c|lower %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Specialization</label>
+        <select name="specialization" class="form-select">
+          <option value="All">All</option>
+          {% for sp in specializations %}
+            <option value="{{ sp }}" {% if filters.specialization|lower == sp|lower %}selected{% endif %}>{{ sp }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small">Mode</label>
+        <select name="training_type" class="form-select">
+          <option value="All">Online &amp; Physical</option>
+          <option value="online" {% if filters.training_type == 'online' %}selected{% endif %}>Online Only</option>
+          <option value="physical" {% if filters.training_type == 'physical' %}selected{% endif %}>Physical Only</option>
+        </select>
+      </div>
+      <div class="col-md-1">
+        <label class="form-label small">Max PKR</label>
+        <input type="number" name="max_price" class="form-control" value="{{ filters.max_price }}" placeholder="3500" />
+      </div>
+      <div class="col-md-1">
+        <label class="form-label small">Min ★</label>
+        <select name="min_rating" class="form-select">
+          <option value="">Any</option>
+          <option value="4.5" {% if filters.min_rating == 4.5 %}selected{% endif %}>4.5+</option>
+          <option value="4.0" {% if filters.min_rating == 4.0 %}selected{% endif %}>4.0+</option>
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-lime w-100">Filter</button>
+      </div>
+    </div>
+  </form>
+
+  <!-- Compare Selected Form -->
+  <form method="GET" action="{{ url_for('trainers.compare_trainers') }}" id="compare-form">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <span class="small text-muted-sf">Showing {{ trainers|length }} approved trainer(s)</span>
+      <button type="submit" class="btn btn-sm btn-outline-glass">
+        <i class="fa-solid fa-code-compare me-1"></i> Compare Checked Trainers (up to 3)
+      </button>
+    </div>
+
+    {% if trainers %}
+      <div class="row g-4">
+        {% for t in trainers %}
+          <div class="col-md-6 col-lg-4">
+            <div class="glass-card glass-card-hover p-4 h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="d-flex align-items-center gap-3">
+                  {% if t.user.avatar_path %}
+                    <img src="{{ url_for('static', filename=t.user.avatar_path) }}" alt="{{ t.user.full_name }}" class="avatar-circle" />
+                  {% else %}
+                    <div class="avatar-circle">{{ t.user.full_name[:1] }}</div>
+                  {% endif %}
+                  <div>
+                    <h5 class="fw-bold mb-0">{{ t.user.full_name }}</h5>
+                    <small class="text-muted-sf">{{ t.city }} · {{ t.service_area }}</small>
+                  </div>
+                </div>
+                <div class="form-check" title="Select to compare">
+                  <input class="form-check-input" type="checkbox" name="ids" value="{{ t.id }}" />
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2 mb-2">
+                {% if t.is_demo_seed %}
+                  <span class="badge bg-secondary">Demo Seed Account</span>
+                {% else %}
+                  <span class="badge-lime">Verified Trainer</span>
+                {% endif %}
+                <span class="badge-purple">{{ t.training_type|capitalize }}</span>
+                <span class="badge bg-dark border border-secondary">{{ t.years_experience }} yrs</span>
+              </div>
+
+              <p class="small text-muted-sf mb-2">{{ t.specializations }}</p>
+              <p class="small text-muted-sf flex-grow-1">{{ t.bio[:130] }}{% if t.bio|length > 130 %}...{% endif %}</p>
+
+              <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary border-opacity-25">
+                <div>
+                  <div class="fw-bold text-lime">{{ t.session_price_pkr|pkr }} <small class="text-muted-sf fw-normal">/ session</small></div>
+                  <small class="text-muted-sf">★ {{ "%.1f"|format(t.average_rating) }} ({{ t.total_reviews }} reviews)</small>
+                </div>
+                <a href="{{ url_for('trainers.trainer_detail', trainer_id=t.id) }}" class="btn btn-purple btn-sm">Profile &amp; Book</a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="glass-card p-5 text-center">
+        <h4>No matching trainers found</h4>
+        <p class="text-muted-sf mb-3">Adjust your city, price ceiling, or specialization filter.</p>
+        <a href="{{ url_for('trainers.marketplace') }}" class="btn btn-lime btn-sm">Reset Filters</a>
+      </div>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

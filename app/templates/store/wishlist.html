@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}My Wishlist | SmartFit Store{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="badge-purple mb-2 d-inline-block">Saved Gear</span>
+    <h1 class="fw-bold mb-0">My Wishlist</h1>
+  </div>
+</section>
+
+<section class="container py-4">
+  {% if wishlist_items %}
+    <div class="row g-4">
+      {% for w in wishlist_items %}
+        {% set p = w.product %}
+        <div class="col-sm-6 col-lg-3">
+          <div class="glass-card h-100 d-flex flex-column overflow-hidden">
+            <img src="{{ url_for('static', filename=p.image_path) }}" alt="{{ p.name }}" class="product-thumb" />
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <h6 class="fw-bold mb-1">{{ p.name }}</h6>
+              <div class="text-lime fw-bold small mb-3">{{ p.price_pkr|pkr }}</div>
+              <div class="d-flex gap-2 mt-auto">
+                <form method="POST" action="{{ url_for('store.add_to_cart', product_id=p.id) }}" class="flex-grow-1">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-lime w-100">+ Cart</button>
+                </form>
+                <form method="POST" action="{{ url_for('store.toggle_wishlist', product_id=p.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="glass-card p-5 text-center">
+      <h4>Your wishlist is empty</h4>
+      <a href="{{ url_for('store.catalog') }}" class="btn btn-lime btn-sm mt-2">Browse Store</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -23,11 +23,34 @@ from flask_cors import CORS
 from recommender import SmartFitRecommender
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.abspath(os.path.join(BASE_DIR, ".."))
-DATA_DIR = os.path.join(PROJECT_ROOT, "data")
-FRONTEND_DIR = os.path.join(PROJECT_ROOT, "frontend")
 
-PRODUCTS_CSV = os.path.join(DATA_DIR, "products.csv")
+
+def find_existing(relative_file: str, directory_name: str | None = None) -> str | None:
+    search_roots = [BASE_DIR, os.path.dirname(BASE_DIR), "/var/task", "/var"]
+    for root in search_roots:
+        if not os.path.isdir(root):
+            continue
+        for current_root, dir_names, file_names in os.walk(root):
+            if directory_name is not None:
+                dir_names[:] = [name for name in dir_names if name != "__pycache__"]
+            if relative_file in file_names:
+                if directory_name is None or os.path.basename(current_root) == directory_name:
+                    return os.path.join(current_root, relative_file)
+    return None
+
+
+PRODUCTS_CSV = find_existing("products.csv", "data")
+if PRODUCTS_CSV is None:
+    raise FileNotFoundError("Product dataset products.csv was not found in the Vercel bundle")
+
+FRONTEND_DIR = os.path.dirname(
+    find_existing("index.html", "frontend")
+    or os.path.join(BASE_DIR, "..", "frontend")
+)
+DATA_DIR = os.path.dirname(PRODUCTS_CSV)
+PROJECT_ROOT = os.path.dirname(DATA_DIR)
+
+# Keep CONTACTS_FILE compatible with local and serverless paths.
 CONTACTS_FILE = os.path.join(DATA_DIR, "contact_messages.json")
 
 app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")

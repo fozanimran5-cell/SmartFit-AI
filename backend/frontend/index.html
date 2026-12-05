@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartFit AI – Your Intelligent Fitness Store</title>
+    <meta
+      name="description"
+      content="SmartFit AI is an intelligent fitness e-commerce store powered by Scikit-learn TF-IDF & Cosine Similarity recommendations."
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="index.html" class="brand-logo">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </span>
+          <span class="brand-text">SmartFit <span>AI</span></span>
+        </a>
+
+        <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <ul class="nav-links" id="nav-links">
+          <li><a href="index.html" class="active">Home</a></li>
+          <li><a href="products.html">Products</a></li>
+          <li><a href="ai-finder.html">AI Product Finder</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+
+        <div class="nav-actions">
+          <a href="cart.html" class="cart-pill" aria-label="Shopping Cart">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+            <span>Cart</span>
+            <span class="cart-count">0</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="hero-bg" aria-hidden="true"></div>
+        <div class="container hero-content">
+          <span class="badge badge-neon">AI-Powered Fitness Commerce · PKR Store</span>
+          <h1 class="hero-title">
+            TRAIN SMARTER.<br />
+            <span class="highlight">LIVE STRONGER.</span>
+          </h1>
+          <p class="hero-subtitle">
+            Discover precision fitness gear curated for your body, budget, and training level.
+            SmartFit AI combines high-performance equipment with real Scikit-learn intelligence.
+          </p>
+          <div class="hero-actions">
+            <a href="products.html" class="btn btn-primary">Explore Products</a>
+            <a href="ai-finder.html" class="btn btn-secondary">AI Product Finder</a>
+          </div>
+          <div class="hero-stats">
+            <div>
+              <div class="stat-value">24+</div>
+              <div class="stat-label">Pro Fitness Products</div>
+            </div>
+            <div>
+              <div class="stat-value">10</div>
+              <div class="stat-label">Gear Categories</div>
+            </div>
+            <div>
+              <div class="stat-value">TF-IDF</div>
+              <div class="stat-label">Real-Time AI Engine</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Featured Products -->
+      <section class="section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <span class="badge badge-neon">Curated Gear</span>
+              <h2 class="section-title">Featured Fitness Equipment</h2>
+              <p class="section-subtitle">
+                Top-rated smart wearables, strength gear, and recovery essentials priced in PKR.
+              </p>
+            </div>
+            <a href="products.html" class="btn btn-secondary btn-sm">View Full Catalog →</a>
+          </div>
+
+          <div id="featured-loader" class="loader">
+            <div class="spinner"></div>
+            <span>Loading featured products...</span>
+          </div>
+          <div id="featured-error" class="alert alert-error" style="display: none;"></div>
+          <div id="featured-grid" class="products-grid"></div>
+        </div>
+      </section>
+
+      <!-- Product Categories -->
+      <section class="section section-alt">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <span class="badge badge-neon">10 Specialized Lines</span>
+              <h2 class="section-title">Shop by Category</h2>
+              <p class="section-subtitle">
+                Jump directly into the equipment engineered for your daily training split.
+              </p>
+            </div>
+          </div>
+
+          <div class="categories-grid">
+            <a href="products.html?category=Smart%20Watches" class="category-card">
+              <div class="category-icon">⌚</div>
+              <div class="category-info">
+                <h3>Smart Watches</h3>
+                <p>GPS &amp; heart rate telemetry</p>
+              </div>
+            </a>
+            <a href="products.html?category=Fitness%20Bands" class="category-card">
+              <div class="category-icon">📡</div>
+              <div class="category-info">
+                <h3>Fitness Bands</h3>
+                <p>Lightweight activity trackers</p>
+              </div>
+            </a>
+            <a href="products.html?category=Dumbbells" class="category-card">
+              <div class="category-icon">🏋️</div>
+              <div class="category-info">
+                <h3>Dumbbells</h3>
+                <p>Hex &amp; adjustable strength</p>
+              </div>
+            </a>
+            <a href="products.html?category=Resistance%20Bands" class="category-card">
+              <div class="category-icon">➰</div>
+              <div class="category-info">
+                <h3>Resistance Bands</h3>
+                <p>Portable progressive load</p>
+              </div>
+            </a>
+            <a href="products.html?category=Gym%20Gloves" class="category-card">
+              <div class="category-icon">🧤</div>
+              <div class="category-info">
+                <h3>Gym Gloves</h3>
+                <p>Grip &amp; wrist protection</p>
+              </div>
+            </a>
+            <a href="products.html?category=Running%20Shoes" class="category-card">
+              <div class="category-icon">👟</div>
+              <div class="category-info">
+                <h3>Running Shoes</h3>
+                <p>Carbon &amp; daily cardio trainers</p>
+              </div>
+            </a>
+            <a href="products.html?category=Yoga%20Mats" class="category-card">
+              <div class="category-icon">🧘</div>
+              <div class="category-info">
+                <h3>Yoga Mats</h3>
+                <p>Non-slip core &amp; mobility</p>
+              </div>
+            </a>
+            <a href="products.html?category=Protein%20Shakers" class="category-card">
+              <div class="category-icon">🥤</div>
+              <div class="category-info">
+                <h3>Protein Shakers</h3>
+                <p>Insulated &amp; stackable</p>
+              </div>
+            </a>
+            <a href="products.html?category=Foam%20Rollers" class="category-card">
+              <div class="category-icon">🌀</div>
+              <div class="category-info">
+                <h3>Foam Rollers</h3>
+                <p>Myofascial muscle recovery</p>
+              </div>
+            </a>
+            <a href="products.html?category=Gym%20Accessories" class="category-card">
+              <div class="category-icon">⚡</div>
+              <div class="category-info">
+                <h3>Gym Accessories</h3>
+                <p>Jump ropes, flasks &amp; bags</p>
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI Recommendation Promotional Section -->
+      <section class="section">
+        <div class="container">
+          <div class="ai-promo-card">
+            <div>
+              <span class="badge badge-neon">Scikit-learn Content-Based AI</span>
+              <h2 class="section-title" style="margin-top: 0.75rem;">
+                Not sure what gear fits your training goal?
+              </h2>
+              <p class="section-subtitle">
+                Let our AI Product Finder analyze your fitness objective, PKR budget, experience
+                level, and category preference using TF-IDF vectorization and Cosine Similarity.
+              </p>
+              <ul class="ai-promo-points">
+                <li>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  Real Python + Scikit-learn similarity scoring on product attributes
+                </li>
+                <li>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  Budget-aware ranking in Pakistani Rupees (PKR)
+                </li>
+                <li>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  Explainable AI reasons for every single recommendation
+                </li>
+              </ul>
+              <a href="ai-finder.html" class="btn btn-primary">Launch AI Product Finder →</a>
+            </div>
+            <div class="ai-promo-visual">
+              <img
+                src="images/ai-fitness-coach.png"
+                alt="SmartFit AI Recommendation Engine Telemetry"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <a href="index.html" class="brand-logo" style="margin-bottom: 0.8rem;">
+              <span class="brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                </svg>
+              </span>
+              <span class="brand-text">SmartFit <span>AI</span></span>
+            </a>
+            <p style="color: var(--text-secondary); font-size: 0.88rem; max-width: 310px;">
+              Your Intelligent Fitness Store. Built for Introduction to Artificial Intelligence using
+              Flask, Scikit-learn, and modern web engineering.
+            </p>
+          </div>
+          <div>
+            <h4>Store</h4>
+            <ul class="footer-links">
+              <li><a href="products.html">All Products</a></li>
+              <li><a href="products.html?category=Smart%20Watches">Smart Watches</a></li>
+              <li><a href="products.html?category=Dumbbells">Dumbbells</a></li>
+              <li><a href="products.html?category=Running%20Shoes">Running Shoes</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Platform</h4>
+            <ul class="footer-links">
+              <li><a href="ai-finder.html">AI Product Finder</a></li>
+              <li><a href="cart.html">Shopping Cart</a></li>
+              <li><a href="about.html">About SmartFit AI</a></li>
+              <li><a href="contact.html">Contact Us</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>AI Stack</h4>
+            <ul class="footer-links">
+              <li><a href="about.html">TF-IDF Vectorizer</a></li>
+              <li><a href="about.html">Cosine Similarity</a></li>
+              <li><a href="about.html">Flask REST API</a></li>
+              <li><a href="about.html">PKR Pricing Engine</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 SmartFit AI – Your Intelligent Fitness Store.</span>
+          <span>Introduction to Artificial Intelligence University Project</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="js/main.js"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', async () => {
+        const grid = document.getElementById('featured-grid');
+        const loader = document.getElementById('featured-loader');
+        const errorBox = document.getElementById('featured-error');
+        try {
+          const data = await window.SmartFit.apiRequest('/api/products?featured=true');
+          loader.style.display = 'none';
+          const items = (data.products || []).slice(0, 6);
+          items.forEach((product) => {
+            grid.appendChild(window.SmartFit.createProductCard(product));
+          });
+        } catch (err) {
+          loader.style.display = 'none';
+          errorBox.style.display = 'block';
+          errorBox.textContent =
+            'Unable to load featured products. Start the Flask backend (python app.py) and refresh.';
+        }
+      });
+    </script>
+  </body>
+</html>

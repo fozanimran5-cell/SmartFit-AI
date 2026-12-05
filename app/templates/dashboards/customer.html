@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %}My Fitness Dashboard | SmartFit AI{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      {% if current_user.avatar_path %}
+        <img src="{{ url_for('static', filename=current_user.avatar_path) }}" alt="Avatar" class="avatar-circle avatar-lg" />
+      {% else %}
+        <div class="avatar-circle avatar-lg">{{ current_user.full_name[:1] }}</div>
+      {% endif %}
+      <div>
+        <span class="badge-lime mb-1 d-inline-block">Customer Dashboard</span>
+        <h1 class="fw-bold mb-0">Welcome back, {{ current_user.full_name }}</h1>
+        <p class="text-muted-sf small mb-0">
+          Goal: <strong class="text-lime">{{ profile.fitness_goal if profile else 'General Fitness' }}</strong> ·
+          Level: {{ profile.experience_level if profile else 'Beginner' }} ·
+          Daily Food Budget: {{ (profile.daily_budget_pkr if profile else 800)|pkr }}
+        </p>
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-glass btn-sm">Account Settings</a>
+      <a href="{{ url_for('ai.assistant') }}" class="btn btn-purple btn-sm">Ask AI Assistant</a>
+    </div>
+  </div>
+</section>
+
+<section class="container py-4">
+  <!-- Top KPIs -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-tile">
+        <div class="stat-num">{{ profile.current_weight_kg if profile and profile.current_weight_kg else '--' }} kg</div>
+        <div class="small text-muted-sf">Current Weight (Target: {{ profile.target_weight_kg if profile and profile.target_weight_kg else '--' }} kg)</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-tile">
+        <div class="stat-num">{{ progress_analysis.stats.workout_completion_pct if progress_analysis.has_data else 0 }}%</div>
+        <div class="small text-muted-sf">Weekly Workout Completion</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-tile">
+        <div class="stat-num">{{ bookings|selectattr('status', 'in', ['pending', 'accepted'])|list|length }}</div>
+        <div class="small text-muted-sf">Active Trainer Bookings</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-tile">
+        <div class="stat-num">{{ orders|length }}</div>
+        <div class="small text-muted-sf">Recent Store Orders</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Left Column: Today's Workout, Plan Summary, Weight Chart -->
+    <div class="col-lg-8">
+      <!-- Today's Workout -->
+      <div class="glass-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <span class="badge-purple mb-1 d-inline-block">Current Workout Plan</span>
+            <h4 class="fw-bold mb-0">{{ active_plan.title if active_plan else 'No Active Workout Plan' }}</h4>
+          </div>
+          <a href="{{ url_for('ai.workout_generator') }}" class="btn btn-sm btn-lime">Manage Plan</a>
+        </div>
+
+        {% if today_session %}
+          <div class="p-3 rounded-4 border border-secondary border-opacity-25 bg-dark bg-opacity-50">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <div>
+                <span class="badge-lime me-2">Today ({{ today_session.day_name }})</span>
+                <strong>{{ today_session.focus_area }}</strong>
+              </div>
+              <div class="d-flex gap-2">
+                {% if not today_session.is_rest_day %}
+                  <form method="POST" action="{{ url_for('ai.complete_workout_session', session_id=today_session.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-sm btn-lime">
+                      {{ 'Completed' if today_session.status == 'completed' else 'Mark Complete' }}
+                    </button>
+                  </form>
+                  {% if today_session.status != 'completed' %}
+                    <a href="{{ url_for('ai.reschedule_workout', session_id=today_session.id) }}" class="btn btn-sm btn-purple">Reschedule</a>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </div>
+            {% if today_session.is_rest_day %}
+              <p class="small text-muted-sf mb-0">Recovery day: light stretching and hydration.</p>
+            {% else %}
+              <div class="small text-muted-sf">
+                {{ today_session.exercises|length }} exercises · {{ today_session.duration_min }} mins · Status: {{ today_session.status|upper }}
+              </div>
+            {% endif %}
+          </div>
+        {% else %}
+          <p class="small text-muted-sf mb-0">Generate your first AI workout plan to unlock today's scheduled routine.</p>
+        {% endif %}
+      </div>
+
+      <!-- Weight Progress Chart -->
+      <div class="glass-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Weight Progress Trend</h5>
+          <a href="{{ url_for('ai.progress_analyzer') }}" class="btn btn-sm btn-outline-glass">Log Progress →</a>
+        </div>
+        <canvas id="dashWeightChart" height="110"></canvas>
+      </div>
+
+      <!-- Trainer Appointments -->
+      <div class="glass-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Trainer Appointments</h5>
+          <a href="{{ url_for('trainers.marketplace') }}" class="btn btn-sm btn-purple">Book a Trainer</a>
+        </div>
+        {% if bookings %}
+          <div class="table-responsive">
+            <table class="table table-dark-glass table-sm align-middle mb-0">
+              <thead>
+                <tr><th>Code</th><th>Trainer</th><th>Date &amp; Slot</th><th>Mode</th><th>Status</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                {% for b in bookings %}
+                  <tr>
+                    <td class="fw-semibold">{{ b.booking_code }}</td>
+                    <td><a href="{{ url_for('trainers.trainer_detail', trainer_id=b.trainer_id) }}" class="text-lime">{{ b.trainer.user.full_name }}</a></td>
+                    <td>{{ b.session_date.strftime('%d %b') }} · {{ b.start_time }}</td>
+                    <td>{{ b.training_type|capitalize }}</td>
+                    <td><span class="badge-purple">{{ b.status|upper }}</span></td>
+                    <td>
+                      {% if b.status in ['pending', 'accepted'] %}
+                        <form method="POST" action="{{ url_for('trainers.cancel_booking', booking_id=b.id) }}">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                          <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                        </form>
+                      {% elif b.status == 'completed' and not b.review %}
+                        <a href="{{ url_for('trainers.trainer_detail', trainer_id=b.trainer_id) }}" class="btn btn-sm btn-lime">Review</a>
+                      {% else %}
+                        <span class="small text-muted-sf">—</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="small text-muted-sf mb-0">No trainer bookings yet.</p>
+        {% endif %}
+      </div>
+
+      <!-- Recent Store Orders -->
+      <div class="glass-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Recent Shopping Orders</h5>
+          <a href="{{ url_for('store.order_history') }}" class="btn btn-sm btn-outline-glass">All Orders →</a>
+        </div>
+        {% if orders %}
+          <div class="table-responsive">
+            <table class="table table-dark-glass table-sm align-middle mb-0">
+              <thead><tr><th>Order #</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                {% for o in orders %}
+                  <tr>
+                    <td class="fw-semibold">{{ o.order_number }}</td>
+                    <td>{{ o.created_at.strftime('%d %b %Y') }}</td>
+                    <td class="text-lime">{{ o.total_pkr|pkr }}</td>
+                    <td><span class="badge-purple">{{ o.status|upper }}</span></td>
+                    <td><a href="{{ url_for('store.order_detail', order_id=o.id) }}" class="btn btn-sm btn-outline-glass">View</a></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="small text-muted-sf mb-0">No store orders yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Column: Meal Plan Summary, Saved Trainers, AI Recommendations -->
+    <div class="col-lg-4">
+      <div class="glass-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">Pakistani Meal Plan</h6>
+          <a href="{{ url_for('ai.meal_planner') }}" class="small text-lime">Open →</a>
+        </div>
+        {% if active_meal_plan %}
+          <div class="fw-semibold mb-1">{{ active_meal_plan.title }}</div>
+          <p class="small text-muted-sf mb-0">
+            ~{{ active_meal_plan.estimated_calories }} kcal · P:{{ active_meal_plan.protein_g }}g · Est. {{ active_meal_plan.estimated_daily_cost_pkr|pkr }}/day
+          </p>
+        {% else %}
+          <p class="small text-muted-sf mb-2">No saved meal plan yet.</p>
+          <a href="{{ url_for('ai.meal_planner') }}" class="btn btn-sm btn-lime w-100">Create Budget Meal Plan</a>
+        {% endif %}
+      </div>
+
+      <div class="glass-card p-4 mb-4">
+        <h6 class="fw-bold mb-3">Saved Trainers ({{ saved_trainers|length }})</h6>
+        {% if saved_trainers %}
+          <div class="d-grid gap-2">
+            {% for st in saved_trainers %}
+              <a href="{{ url_for('trainers.trainer_detail', trainer_id=st.id) }}" class="p-2 rounded-3 border border-secondary border-opacity-25 d-flex justify-content-between align-items-center text-light">
+                <span class="small fw-semibold">{{ st.user.full_name }}</span>
+                <span class="small text-lime">{{ st.session_price_pkr|pkr }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted-sf mb-0">Save favorite trainers from the marketplace for quick booking.</p>
+        {% endif %}
+      </div>
+
+      <div class="glass-card p-4 mb-4">
+        <h6 class="fw-bold mb-3"><i class="fa-solid fa-sparkles text-lime me-1"></i>AI Recommended Coaches</h6>
+        <div class="d-grid gap-2">
+          {% for rec in ai_trainer_recs %}
+            <a href="{{ url_for('trainers.trainer_detail', trainer_id=rec.trainer.id) }}" class="p-2 rounded-3 border border-secondary border-opacity-25 text-light">
+              <div class="d-flex justify-content-between small">
+                <strong>{{ rec.trainer.user.full_name }}</strong>
+                <span class="text-lime">{{ rec.match_percent }}% match</span>
+              </div>
+              <div class="small text-muted-sf">{{ rec.trainer.city }} · {{ rec.trainer.session_price_pkr|pkr }}</div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="glass-card p-4">
+        <h6 class="fw-bold mb-3"><i class="fa-solid fa-bag-shopping text-purple me-1"></i>AI Recommended Gear</h6>
+        <div class="d-grid gap-2">
+          {% for rec in ai_product_recs %}
+            <a href="{{ url_for('store.product_detail', product_id=rec.product.id) }}" class="p-2 rounded-3 border border-secondary border-opacity-25 text-light">
+              <div class="d-flex justify-content-between small">
+                <strong class="text-truncate me-2">{{ rec.product.name }}</strong>
+                <span class="text-lime">{{ rec.product.price_pkr|pkr }}</span>
+              </div>
+              <div class="small text-muted-sf">{{ rec.match_percent }}% AI match</div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const ctx = document.getElementById('dashWeightChart');
+    const labels = {{ chart_labels|tojson }};
+    const weights = {{ chart_weights|tojson }};
+    if (ctx && labels.length > 0 && window.Chart) {
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Weight (kg)',
+            data: weights,
+            borderColor: '#A3FF12',
+            backgroundColor: 'rgba(163, 255, 18, 0.16)',
+            tension: 0.35,
+            fill: true,
+          }]
+        },
+        options: {
+          plugins: { legend: { labels: { color: '#F8FAFC' } } },
+          scales: {
+            x: { ticks: { color: '#9AA7BD' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+            y: { ticks: { color: '#A3FF12' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+          }
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

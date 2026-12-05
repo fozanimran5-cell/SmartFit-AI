@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Order History | SmartFit Store{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="badge-purple mb-2 d-inline-block">Purchases &amp; Tracking</span>
+    <h1 class="fw-bold mb-0">My Order History</h1>
+  </div>
+</section>
+
+<section class="container py-4">
+  {% if orders %}
+    <div class="d-grid gap-3">
+      {% for o in orders %}
+        <div class="glass-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <h5 class="fw-bold mb-0">{{ o.order_number }}</h5>
+              <span class="badge-purple">{{ o.status|upper }}</span>
+              <span class="badge bg-dark border border-secondary">{{ o.payment_status }}</span>
+            </div>
+            <div class="small text-muted-sf">
+              Placed {{ o.created_at.strftime('%d %b %Y') }} · {{ o.items|length }} item(s) · {{ o.shipping_city }}
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <span class="fw-bold text-lime fs-5">{{ o.total_pkr|pkr }}</span>
+            <a href="{{ url_for('store.order_detail', order_id=o.id) }}" class="btn btn-sm btn-outline-glass">Track Order</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="glass-card p-5 text-center">
+      <h4>No orders placed yet</h4>
+      <a href="{{ url_for('store.catalog') }}" class="btn btn-lime btn-sm mt-2">Shop Fitness Store</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

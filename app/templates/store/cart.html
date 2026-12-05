@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Shopping Cart | SmartFit Store{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="badge-lime mb-2 d-inline-block">Database-Persisted Cart</span>
+    <h1 class="fw-bold mb-0">Shopping Cart</h1>
+  </div>
+</section>
+
+<section class="container py-4">
+  {% if cart_items %}
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="d-grid gap-3">
+          {% for item in cart_items %}
+            <div class="glass-card p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+              <div class="d-flex align-items-center gap-3">
+                <img src="{{ url_for('static', filename=item.product.image_path) }}" alt="{{ item.product.name }}" style="width: 82px; height: 68px; object-fit: cover; border-radius: 10px;" />
+                <div>
+                  <a href="{{ url_for('store.product_detail', product_id=item.product.id) }}" class="fw-bold text-light">{{ item.product.name }}</a>
+                  <div class="small text-muted-sf">{{ item.product.category.name }} · {{ item.product.price_pkr|pkr }} each</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <div class="btn-group" role="group">
+                  <form method="POST" action="{{ url_for('store.update_cart_item', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="action" value="dec" />
+                    <button type="submit" class="btn btn-sm btn-outline-glass">-</button>
+                  </form>
+                  <span class="px-3 py-1 fw-bold">{{ item.quantity }}</span>
+                  <form method="POST" action="{{ url_for('store.update_cart_item', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="action" value="inc" />
+                    <button type="submit" class="btn btn-sm btn-outline-glass">+</button>
+                  </form>
+                </div>
+                <span class="fw-bold text-lime">{{ (item.product.price_pkr * item.quantity)|pkr }}</span>
+                <form method="POST" action="{{ url_for('store.remove_cart_item', item_id=item.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="glass-card p-4">
+          <h5 class="fw-bold mb-3">Order Summary</h5>
+          <div class="d-flex justify-content-between py-2 border-bottom border-secondary border-opacity-25 small">
+            <span class="text-muted-sf">Subtotal</span>
+            <span>{{ subtotal|pkr }}</span>
+          </div>
+          <div class="d-flex justify-content-between py-2 border-bottom border-secondary border-opacity-25 small">
+            <span class="text-muted-sf">Delivery</span>
+            <span>{{ 'FREE' if shipping == 0 else shipping|pkr }}</span>
+          </div>
+          <div class="d-flex justify-content-between py-3 fs-5 fw-bold">
+            <span>Total</span>
+            <span class="text-lime">{{ total|pkr }}</span>
+          </div>
+          <a href="{{ url_for('store.checkout') }}" class="btn btn-lime w-100">Proceed to Checkout →</a>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="glass-card p-5 text-center">
+      <h4>Your cart is empty</h4>
+      <p class="text-muted-sf mb-3">Add equipment or nutrition gear from the SmartFit Store.</p>
+      <a href="{{ url_for('store.catalog') }}" class="btn btn-lime btn-sm">Explore Products</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

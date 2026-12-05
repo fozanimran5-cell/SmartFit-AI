@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Fitness E-Commerce Store | SmartFit AI{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="badge-lime mb-2 d-inline-block">SmartFit Store · PKR Pricing</span>
+      <h1 class="fw-bold mb-1">Fitness Equipment &amp; Gear</h1>
+      <p class="text-muted-sf mb-0">Explore dumbbells, resistance bands, yoga mats, nutrition gear &amp; smart accessories.</p>
+    </div>
+    <button class="btn btn-purple btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#storeAiFinder">
+      <i class="fa-solid fa-sparkles me-1"></i> AI Gear Recommender
+    </button>
+  </div>
+</section>
+
+<section class="container py-4">
+  <!-- AI Product Recommender Collapse -->
+  <div class="collapse {% if ai_recs %}show{% endif %} mb-4" id="storeAiFinder">
+    <div class="glass-card p-4 border-primary">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-brain text-lime me-2"></i>AI Store Gear Finder (Scikit-learn TF-IDF)</h5>
+      <form method="GET" class="row g-2 align-items-end">
+        <input type="hidden" name="ai_pick" value="1" />
+        <div class="col-md-3">
+          <label class="form-label small">Goal</label>
+          <select name="ai_goal" class="form-select">
+            <option value="Muscle Building">Muscle Building</option>
+            <option value="Weight Loss">Weight Loss</option>
+            <option value="Endurance">Endurance</option>
+            <option value="General Fitness">General Fitness</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Budget (PKR)</label>
+          <input type="number" name="ai_budget" class="form-control" value="{{ request.args.get('ai_budget', 15000) }}" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Level</label>
+          <select name="ai_level" class="form-select">
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate" selected>Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Category</label>
+          <select name="ai_cat" class="form-select">
+            <option value="Any">Any</option>
+            {% for c in categories %}
+              <option value="{{ c.name }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-lime w-100">Recommend</button>
+        </div>
+      </form>
+
+      {% if ai_recs %}
+        <div class="row g-3 mt-3">
+          {% for rec in ai_recs %}
+            {% set p = rec.product %}
+            <div class="col-md-3">
+              <div class="p-3 rounded-4 border border-success bg-dark bg-opacity-75 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="badge-lime">{{ rec.match_percent }}% Match</span>
+                  <small class="text-muted-sf">cos {{ rec.cosine_similarity }}</small>
+                </div>
+                <h6 class="fw-bold mb-1">{{ p.name }}</h6>
+                <div class="text-lime fw-bold small mb-2">{{ p.price_pkr|pkr }}</div>
+                <a href="{{ url_for('store.product_detail', product_id=p.id) }}" class="btn btn-sm btn-outline-glass mt-auto">View Item</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Category Visual Cards Strip (Every category & product has its own image) -->
+  <div class="row g-2 mb-4">
+    <div class="col-6 col-sm-4 col-lg-3">
+      <a href="{{ url_for('store.catalog') }}" class="glass-card glass-card-hover p-2 d-flex align-items-center gap-2 {% if not filters.category or filters.category == 'all' %}border-success{% endif %}">
+        <img src="{{ url_for('static', filename='images/hero-fitness.png') }}" alt="All Categories" style="width: 48px; height: 42px; object-fit: cover; border-radius: 8px;" />
+        <div class="small">
+          <div class="fw-bold text-light">All Categories</div>
+          <div class="text-muted-sf" style="font-size: 0.72rem;">Complete Store</div>
+        </div>
+      </a>
+    </div>
+    {% for c in categories %}
+      {% set cat_img = c.products[0].image_path if c.products else 'images/dumbbells-hex.png' %}
+      <div class="col-6 col-sm-4 col-lg-3">
+        <a href="{{ url_for('store.catalog', category=c.slug) }}" class="glass-card glass-card-hover p-2 d-flex align-items-center gap-2 {% if filters.category == c.slug %}border-success{% endif %}">
+          <img src="{{ url_for('static', filename=cat_img) }}" alt="{{ c.name }}" style="width: 48px; height: 42px; object-fit: cover; border-radius: 8px;" />
+          <div class="small text-truncate">
+            <div class="fw-bold text-light text-truncate">{{ c.name }}</div>
+            <div class="text-muted-sf" style="font-size: 0.72rem;">{{ c.products|selectattr('is_active')|list|length }} items</div>
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Catalog Search & Filters -->
+  <form method="GET" class="glass-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small">Search Products</label>
+        <input type="search" name="search" class="form-control" value="{{ filters.search }}" placeholder="Dumbbells, yoga mat, watch..." />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Category</label>
+        <select name="category" class="form-select">
+          <option value="all">All Categories</option>
+          {% for c in categories %}
+            <option value="{{ c.slug }}" {% if filters.category == c.slug %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Sort By</label>
+        <select name="sort" class="form-select">
+          <option value="featured" {% if filters.sort == 'featured' %}selected{% endif %}>Featured &amp; Top Rated</option>
+          <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High (PKR)</option>
+          <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low (PKR)</option>
+          <option value="rating" {% if filters.sort == 'rating' %}selected{% endif %}>Highest Rated</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-lime flex-grow-1">Apply</button>
+        <a href="{{ url_for('store.catalog') }}" class="btn btn-outline-glass">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <!-- Product Grid -->
+  {% if products %}
+    <div class="row g-4">
+      {% for p in products %}
+        <div class="col-sm-6 col-lg-3">
+          <div class="glass-card glass-card-hover h-100 d-flex flex-column overflow-hidden">
+            <a href="{{ url_for('store.product_detail', product_id=p.id) }}">
+              <img src="{{ url_for('static', filename=p.image_path) }}" alt="{{ p.name }}" class="product-thumb" />
+            </a>
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small text-purple fw-semibold">{{ p.category.name }}</span>
+                <small class="text-muted-sf">★ {{ "%.1f"|format(p.average_rating) }}</small>
+              </div>
+              <a href="{{ url_for('store.product_detail', product_id=p.id) }}" class="text-light fw-bold mb-2">{{ p.name }}</a>
+              <p class="small text-muted-sf flex-grow-1">{{ p.short_description[:75] }}...</p>
+              <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-25">
+                <span class="fw-bold text-lime">{{ p.price_pkr|pkr }}</span>
+                <div class="d-flex gap-1">
+                  {% if current_user.is_authenticated %}
+                    <form method="POST" action="{{ url_for('store.toggle_wishlist', product_id=p.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-sm btn-outline-glass" title="Wishlist">
+                        <i class="fa-{% if p.id in wishlist_ids %}solid text-danger{% else %}regular{% endif %} fa-heart"></i>
+                      </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('store.add_to_cart', product_id=p.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-sm btn-lime" {% if p.stock < 1 %}disabled{% endif %}>+ Cart</button>
+                    </form>
+                  {% else %}
+                    <a href="{{ url_for('store.product_detail', product_id=p.id) }}" class="btn btn-sm btn-lime">View</a>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="glass-card p-5 text-center">
+      <h4>No products match your search</h4>
+      <a href="{{ url_for('store.catalog') }}" class="btn btn-lime btn-sm mt-2">Show All Products</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

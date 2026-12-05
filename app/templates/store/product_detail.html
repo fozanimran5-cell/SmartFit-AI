@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} | SmartFit Store{% endblock %}
+{% block content %}
+<section class="container py-5">
+  <a href="{{ url_for('store.catalog') }}" class="btn btn-sm btn-outline-glass mb-4">← Back to Store</a>
+
+  <div class="row g-4 align-items-start">
+    <div class="col-lg-5">
+      <div class="glass-card p-3">
+        <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}" class="img-fluid rounded-4 w-100" />
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="glass-card p-4 p-md-5">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <span class="badge-purple">{{ product.category.name }}</span>
+          <span class="badge-lime">{{ product.experience_level }}</span>
+          <span class="badge bg-dark border border-secondary">SKU: {{ product.sku }}</span>
+        </div>
+        <h1 class="fw-bold mb-2">{{ product.name }}</h1>
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <span class="fs-3 fw-bold text-lime">{{ product.price_pkr|pkr }}</span>
+          <span class="text-muted-sf small">★ {{ "%.1f"|format(product.average_rating) }} ({{ product.review_count }} reviews)</span>
+          {% if product.stock > 0 %}
+            <span class="badge-lime">In Stock ({{ product.stock }})</span>
+          {% else %}
+            <span class="badge bg-danger">Out of Stock</span>
+          {% endif %}
+        </div>
+        <p class="text-muted-sf mb-4">{{ product.description }}</p>
+        <p class="small text-muted-sf mb-4"><strong>Recommended Goals:</strong> {{ product.fitness_goal }}</p>
+
+        {% if current_user.is_authenticated %}
+          <div class="d-flex flex-wrap gap-3">
+            <form method="POST" action="{{ url_for('store.add_to_cart', product_id=product.id) }}" class="d-flex gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <input type="number" name="quantity" value="1" min="1" max="{{ product.stock if product.stock > 0 else 1 }}" class="form-control" style="width: 85px;" />
+              <button type="submit" class="btn btn-lime" {% if product.stock < 1 %}disabled{% endif %}>
+                <i class="fa-solid fa-cart-plus me-1"></i> Add to Cart
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('store.toggle_wishlist', product_id=product.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-outline-glass">
+                <i class="fa-{% if in_wishlist %}solid text-danger{% else %}regular{% endif %} fa-heart me-1"></i>
+                {{ 'In Wishlist' if in_wishlist else 'Add to Wishlist' }}
+              </button>
+            </form>
+          </div>
+        {% else %}
+          <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-lime">Sign In to Purchase</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Reviews -->
+  <div class="glass-card p-4 mt-5">
+    <h4 class="fw-bold mb-3">Customer Reviews</h4>
+    {% if current_user.is_authenticated %}
+      <form method="POST" action="{{ url_for('store.add_product_review', product_id=product.id) }}" class="row g-2 mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="col-md-2">
+          <select name="rating" class="form-select">
+            <option value="5">5 Stars</option>
+            <option value="4">4 Stars</option>
+            <option value="3">3 Stars</option>
+            <option value="2">2 Stars</option>
+            <option value="1">1 Star</option>
+          </select>
+        </div>
+        <div class="col-md-8">
+          <input type="text" name="comment" class="form-control" placeholder="Write a review about this product..." required />
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-purple w-100">Submit Review</button>
+        </div>
+      </form>
+    {% endif %}
+
+    {% if reviews %}
+      <div class="d-grid gap-3">
+        {% for r in reviews %}
+          <div class="p-3 rounded-3 border border-secondary border-opacity-25">
+            <div class="d-flex justify-content-between">
+              <strong>{{ r.user.full_name }}</strong>
+              <span class="text-lime fw-bold">★ {{ r.rating }}/5</span>
+            </div>
+            <p class="small text-muted-sf mb-0 mt-1">{{ r.comment }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="small text-muted-sf mb-0">No user reviews yet for this product.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

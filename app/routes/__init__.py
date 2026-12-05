@@ -1,0 +1,1 @@
+# SmartFit AI Routes Package

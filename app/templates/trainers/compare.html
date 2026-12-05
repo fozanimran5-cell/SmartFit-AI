@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Compare Trainers | SmartFit AI{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex justify-content-between align-items-center">
+    <div>
+      <span class="badge-purple mb-2 d-inline-block">Side-by-Side Comparison</span>
+      <h1 class="fw-bold mb-0">Compare Personal Trainers</h1>
+    </div>
+    <a href="{{ url_for('trainers.marketplace') }}" class="btn btn-outline-glass btn-sm">← Back to Marketplace</a>
+  </div>
+</section>
+
+<section class="container py-5">
+  {% if trainers %}
+    <div class="glass-card p-4 table-responsive">
+      <table class="table table-dark-glass align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Attribute</th>
+            {% for t in trainers %}
+              <th class="text-lime fs-6">{{ t.user.full_name }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-muted-sf">Price / Session</td>
+            {% for t in trainers %}<td class="fw-bold text-lime">{{ t.session_price_pkr|pkr }}</td>{% endfor %}
+          </tr>
+          <tr>
+            <td class="text-muted-sf">City &amp; Area</td>
+            {% for t in trainers %}<td>{{ t.city }} ({{ t.service_area }})</td>{% endfor %}
+          </tr>
+          <tr>
+            <td class="text-muted-sf">Training Mode</td>
+            {% for t in trainers %}<td>{{ t.training_type|capitalize }}</td>{% endfor %}
+          </tr>
+          <tr>
+            <td class="text-muted-sf">Experience</td>
+            {% for t in trainers %}<td>{{ t.years_experience }} years</td>{% endfor %}
+          </tr>
+          <tr>
+            <td class="text-muted-sf">Rating</td>
+            {% for t in trainers %}<td>★ {{ "%.1f"|format(t.average_rating) }} ({{ t.total_reviews }})</td>{% endfor %}
+          </tr>
+          <tr>
+            <td class="text-muted-sf">Specializations</td>
+            {% for t in trainers %}<td class="small">{{ t.specializations }}</td>{% endfor %}
+          </tr>
+          <tr>
+            <td class="text-muted-sf">Qualifications</td>
+            {% for t in trainers %}<td class="small">{{ t.qualifications }}</td>{% endfor %}
+          </tr>
+          <tr>
+            <td></td>
+            {% for t in trainers %}
+              <td><a href="{{ url_for('trainers.trainer_detail', trainer_id=t.id) }}" class="btn btn-sm btn-lime">View &amp; Book</a></td>
+            {% endfor %}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="glass-card p-5 text-center">
+      <h4>No trainers selected</h4>
+      <p class="text-muted-sf">Check 2 or 3 trainers on the marketplace page and click Compare.</p>
+      <a href="{{ url_for('trainers.marketplace') }}" class="btn btn-lime btn-sm">Browse Trainers</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

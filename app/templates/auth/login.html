@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Sign In | SmartFit AI{% endblock %}
+{% block content %}
+<section class="container py-5">
+  <div class="glass-card p-4 p-md-5 mx-auto" style="max-width: 480px;">
+    <span class="badge-purple mb-2 d-inline-block">Welcome Back</span>
+    <h1 class="fw-bold mb-1">Sign In to SmartFit AI</h1>
+    <p class="text-muted-sf small mb-4">Access your AI fitness tools, bookings, and orders.</p>
+
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">{{ form.email.label.text }}</label>
+        {{ form.email(class="form-control", placeholder="you@example.com") }}
+        {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="mb-3">
+        <div class="d-flex justify-content-between">
+          <label class="form-label small fw-semibold">{{ form.password.label.text }}</label>
+          <a href="{{ url_for('auth.forgot_password') }}" class="small text-purple">Forgot password?</a>
+        </div>
+        {{ form.password(class="form-control", placeholder="Enter password") }}
+        {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-check mb-4">
+        {{ form.remember_me(class="form-check-input") }}
+        <label class="form-check-label small text-muted-sf">{{ form.remember_me.label.text }}</label>
+      </div>
+      {{ form.submit(class="btn btn-lime w-100") }}
+    </form>
+
+    <div class="mt-4 p-3 rounded-3 small" style="background: rgba(11,16,27,0.65); border: 1px solid var(--border-glass);">
+      <div class="fw-bold text-lime mb-1">Demo Accounts (Seeded)</div>
+      <div class="text-muted-sf">Customer: <code>ali@smartfit.pk</code> / <code>Customer@123</code></div>
+      <div class="text-muted-sf">Trainer: <code>hamza.trainer@smartfit.pk</code> / <code>Trainer@123</code></div>
+      <div class="text-muted-sf">Admin: <code>admin@smartfit.pk</code> / <code>Admin@123</code></div>
+    </div>
+
+    <p class="text-center text-muted-sf small mt-3 mb-0">
+      New to SmartFit AI? <a href="{{ url_for('auth.register') }}" class="text-lime fw-semibold">Create an account</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

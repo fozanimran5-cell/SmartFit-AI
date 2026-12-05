@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}AI Fitness Assistant | SmartFit AI{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="badge-lime mb-2 d-inline-block">Conversational AI Coach</span>
+      <h1 class="fw-bold mb-1">AI Fitness Assistant</h1>
+      <p class="text-muted-sf mb-0">
+        Ask any training, weight, or Pakistani budget diet question. Built with configurable LLM integration and medical safety guardrails.
+      </p>
+    </div>
+    <div class="text-end">
+      <span class="badge {% if ai_status.configured %}badge-lime{% else %}badge-purple{% endif %}">
+        AI Engine: {{ ai_status.provider }} ({{ ai_status.model }})
+      </span>
+    </div>
+  </div>
+</section>
+
+<section class="container py-4">
+  <div class="row g-4">
+    <!-- Conversation Sidebar & Suggested Questions -->
+    <div class="col-lg-4">
+      <div class="glass-card p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Conversations</h6>
+          <form method="POST" action="{{ url_for('ai.new_conversation') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-sm btn-lime">+ New Chat</button>
+          </form>
+        </div>
+
+        {% if current_user.is_authenticated %}
+          <div class="d-grid gap-2">
+            {% for c in conversations %}
+              <a
+                href="{{ url_for('ai.assistant', conversation_id=c.id) }}"
+                class="p-2 rounded-3 small {% if c.id == conversation.id %}bg-primary bg-opacity-25 text-lime border border-success{% else %}text-muted-sf border border-secondary border-opacity-25{% endif %}"
+              >
+                <div class="fw-semibold text-truncate">{{ c.title }}</div>
+                <div style="font-size: 0.72rem;">{{ c.updated_at.strftime('%d %b, %I:%M %p') }}</div>
+              </a>
+            {% endfor %}
+          </div>
+          <div class="mt-3 pt-2 border-top border-secondary border-opacity-25 small text-muted-sf">
+            Profile Memory:
+            {% if current_user.customer_profile and current_user.customer_profile.ai_memory_consent %}
+              <span class="text-lime fw-semibold">Enabled (Consented)</span>
+            {% else %}
+              <span>Disabled (<a href="{{ url_for('auth.profile') }}" class="text-purple">Manage in Profile</a>)</span>
+            {% endif %}
+          </div>
+        {% else %}
+          <p class="small text-muted-sf mb-0">
+            <a href="{{ url_for('auth.login') }}" class="text-lime">Sign in</a> to save multi-session chat history and share your fitness profile automatically.
+          </p>
+        {% endif %}
+      </div>
+
+      <div class="glass-card p-3">
+        <h6 class="fw-bold mb-2">Suggested Questions</h6>
+        <div class="d-grid gap-2">
+          {% set prompts = [
+            "I am not gaining weight.",
+            "I want to lose belly fat.",
+            "I cannot afford expensive food.",
+            "I don't have time to go to the gym.",
+            "I want to build muscle at home.",
+            "I don't know which exercises are suitable for me."
+          ] %}
+          {% for q in prompts %}
+            <button type="button" class="btn btn-sm btn-outline-glass text-start suggested-q" data-q="{{ q }}">
+              <i class="fa-solid fa-sparkles text-lime me-1"></i> {{ q }}
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Chat Area -->
+    <div class="col-lg-8">
+      <div class="glass-card p-3 p-md-4">
+        <div class="alert alert-secondary small py-2 mb-3 bg-dark border-secondary border-opacity-25 text-muted-sf">
+          <i class="fa-solid fa-shield-heart text-lime me-1"></i>
+          <strong>Safety Notice:</strong> SmartFit AI offers general fitness &amp; nutrition guidance, not medical diagnoses or prescriptions. Consult a physician for pain, injury, or medical symptoms.
+        </div>
+
+        <div id="chat-stream" class="chat-stream mb-3">
+          {% if conversation.messages %}
+            {% for msg in conversation.messages %}
+              <div class="chat-bubble {% if msg.sender == 'user' %}chat-bubble-user{% else %}chat-bubble-ai{% endif %}">
+                <div>{{ msg.content }}</div>
+                {% if msg.sender == 'assistant' and msg.ai_provider %}
+                  <div class="mt-2 pt-1 border-top border-secondary border-opacity-25 small text-muted-sf" style="font-size: 0.72rem;">
+                    Source: {{ msg.ai_provider }}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="chat-bubble chat-bubble-ai">
+              Assalam-o-Alaikum! Tell me your fitness goal, available equipment, or daily Pakistani food budget—I will ask follow-up questions and help build a practical weekly action plan.
+            </div>
+          {% endif %}
+        </div>
+
+        <form id="assistant-form" class="d-flex gap-2">
+          <input type="hidden" id="conversation-id" value="{{ conversation.id }}" />
+          <input
+            type="text"
+            id="assistant-input"
+            class="form-control"
+            placeholder="Describe your fitness challenge or ask a question..."
+            required
+          />
+          <button type="submit" id="assistant-send-btn" class="btn btn-lime px-4">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+        <div id="assistant-error" class="text-danger small mt-2" style="display: none;"></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const stream = document.getElementById('chat-stream');
+    const form = document.getElementById('assistant-form');
+    const input = document.getElementById('assistant-input');
+    const sendBtn = document.getElementById('assistant-send-btn');
+    const errBox = document.getElementById('assistant-error');
+    const convId = document.getElementById('conversation-id').value;
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    stream.scrollTop = stream.scrollHeight;
+
+    function appendBubble(text, sender, provider) {
+      const div = document.createElement('div');
+      div.className = `chat-bubble ${sender === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}`;
+      div.textContent = text;
+      if (provider) {
+        const meta = document.createElement('div');
+        meta.className = 'mt-2 pt-1 border-top border-secondary border-opacity-25 small text-muted-sf';
+        meta.style.fontSize = '0.72rem';
+        meta.textContent = `Source: ${provider}`;
+        div.appendChild(meta);
+      }
+      stream.appendChild(div);
+      stream.scrollTop = stream.scrollHeight;
+      return div;
+    }
+
+    async function sendQuestion(message) {
+      errBox.style.display = 'none';
+      appendBubble(message, 'user');
+      input.value = '';
+      sendBtn.disabled = true;
+      const loadingBubble = appendBubble('Thinking...', 'assistant');
+
+      try {
+        const res = await fetch("{{ url_for('ai.assistant_chat') }}", {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken,
+          },
+          body: JSON.stringify({ message, conversation_id: convId }),
+        });
+        const data = await res.json();
+        loadingBubble.remove();
+        if (!res.ok) {
+          throw new Error(data.error || 'Chat request failed');
+        }
+        appendBubble(data.reply, 'assistant', data.provider);
+      } catch (err) {
+        loadingBubble.remove();
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const msg = input.value.trim();
+      if (msg) sendQuestion(msg);
+    });
+
+    document.querySelectorAll('.suggested-q').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sendQuestion(btn.getAttribute('data-q'));
+      });
+    });
+  });
+</script>
+{% endblock %}
