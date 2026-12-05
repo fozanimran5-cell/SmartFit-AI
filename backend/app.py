@@ -20,6 +20,7 @@ from typing import Any, Dict
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 
+from app import create_app
 from recommender import SmartFitRecommender
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -53,7 +54,7 @@ PROJECT_ROOT = os.path.dirname(DATA_DIR)
 # Keep CONTACTS_FILE compatible with local and serverless paths.
 CONTACTS_FILE = os.path.join(DATA_DIR, "contact_messages.json")
 
-app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
+app = create_app(seed_on_startup=True)
 CORS(app)
 
 # Initialize the AI recommender once at startup so the TF-IDF matrix stays cached in memory.
