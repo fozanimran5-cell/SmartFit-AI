@@ -1,384 +1,440 @@
 {% extends "base.html" %}
-{% block title %}SmartFit AI – Your AI Fitness Partner &amp; Personal Trainer Marketplace{% endblock %}
+{% block title %}SmartFit AI — Equipment, Coaches &amp; Nutrition{% endblock %}
+
+{% block extra_head %}
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.170.0/build/three.module.min.js"
+    }
+  }
+</script>
+{% endblock %}
+
+{% block navbar %}{% endblock %}
 
 {% block content %}
-<div class="sf-scroll-progress" id="sf-scroll-progress" aria-hidden="true"></div>
+<main class="vx" id="vx-root" data-theme="dark" style="--n: {{ vortex_items|length }}">
+  <script>
+    (function () {
+      var t = localStorage.getItem('sf-theme') === 'light' ? 'light' : 'dark';
+      var el = document.getElementById('vx-root');
+      if (el) el.setAttribute('data-theme', t);
+    })();
+  </script>
+  <script id="vx-data" type="application/json">{{ vortex_items|tojson }}</script>
 
-<!-- 1. Hero & 2. SmartFit AI Introduction & 3. Main CTAs -->
-<section class="hero-section" id="hero-section">
-  <canvas id="hero-3d-canvas" aria-hidden="true"></canvas>
-  <div class="container">
-    <div class="row align-items-center g-5">
-      <div class="col-lg-7 hero-stagger">
-        <span class="badge-lime d-inline-flex align-items-center gap-2 mb-3">
-          <i class="fa-solid fa-sparkles"></i> Next-Gen AI Fitness Ecosystem · Pakistan
+  <div class="vx-pin">
+    <!-- 1. 3D WebGL Stage -->
+    <div
+      class="vx-stage"
+      tabindex="0"
+      role="group"
+      aria-roledescription="carousel"
+      aria-label="{{ vortex_items|length }} featured products. Scroll or use the arrow keys to move through them, Enter to open the one in front."
+    ></div>
+
+    <!-- 2. Top Bar -->
+    <header class="vx-top">
+      <a href="{{ url_for('main.index') }}" class="vx-wordmark">SmartFit</a>
+      <div class="vx-tag">Performance gear &amp; coaching, Pakistan</div>
+
+      <nav class="vx-nav" aria-label="Primary">
+        <button type="button" class="vx-nav-btn vx-theme-btn" id="vx-theme-btn" aria-label="Toggle light or dark theme">
+          <svg class="vx-ico-sun" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.6" />
+            <line x1="10" y1="2.2" x2="10" y2="4.2" />
+            <line x1="10" y1="15.8" x2="10" y2="17.8" />
+            <line x1="2.2" y1="10" x2="4.2" y2="10" />
+            <line x1="15.8" y1="10" x2="17.8" y2="10" />
+            <line x1="4.5" y1="4.5" x2="5.9" y2="5.9" />
+            <line x1="14.1" y1="14.1" x2="15.5" y2="15.5" />
+            <line x1="15.5" y1="4.5" x2="14.1" y2="5.9" />
+            <line x1="5.9" y1="14.1" x2="4.5" y2="15.5" />
+          </svg>
+          <svg class="vx-ico-moon" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M15.6 12.4A6.2 6.2 0 0 1 7.6 4.4a6.2 6.2 0 1 0 8 8Z" />
+          </svg>
+        </button>
+
+        <button type="button" class="vx-nav-btn" id="vx-idx-btn" aria-expanded="false" aria-controls="vx-index">
+          <span>Index</span><sup>{{ vortex_items|length }}</sup>
+        </button>
+
+        <a href="{{ url_for('store.catalog') }}" class="vx-nav-btn vx-hide-sm">Store</a>
+        <a href="{{ url_for('trainers.marketplace') }}" class="vx-nav-btn vx-hide-sm">Trainers</a>
+
+        <button type="button" class="vx-nav-btn" id="vx-contact-btn" aria-expanded="false" aria-controls="vx-pop">
+          Contact
+        </button>
+      </nav>
+
+      <!-- Contact & Quick Navigation Pop-up -->
+      <div class="vx-pop" id="vx-pop" role="dialog" aria-label="Contact and links" inert>
+        <p>
+          Equipment stocked locally in PKR, paired with certified coaches and practical Pakistani meal &amp; training plans.
+        </p>
+        <button type="button" class="vx-copy-btn" id="vx-copy-btn">
+          <span>hello@smartfit.pk</span>
+          <span class="vx-copy-ico" aria-hidden="true">
+            <svg class="vx-ico-copy" viewBox="0 0 20 20">
+              <rect x="7" y="7" width="9" height="9" rx="2" />
+              <path d="M5 13H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v1" />
+            </svg>
+            <svg class="vx-ico-check" viewBox="0 0 20 20">
+              <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+            </svg>
+          </span>
+        </button>
+        <span class="visually-hidden" id="vx-live" aria-live="polite"></span>
+        <div class="vx-pop-links">
+          <a href="{{ url_for('store.catalog') }}">Catalog</a>
+          <a href="{{ url_for('trainers.marketplace') }}">Trainers</a>
+          <a href="{{ url_for('ai.assistant') }}">Coach Chat</a>
+          <a href="{{ url_for('ai.workout_generator') }}">Workouts</a>
+          <a href="{{ url_for('ai.meal_planner') }}">Meals</a>
+          {% if current_user.is_authenticated %}
+            {% if current_user.is_admin %}
+              <a href="{{ url_for('dashboards.admin_dashboard') }}">Admin</a>
+            {% elif current_user.is_trainer %}
+              <a href="{{ url_for('trainers.trainer_dashboard') }}">Trainer Hub</a>
+            {% else %}
+              <a href="{{ url_for('dashboards.customer_dashboard') }}">Dashboard</a>
+            {% endif %}
+          {% else %}
+            <a href="{{ url_for('auth.login') }}">Sign In</a>
+          {% endif %}
+        </div>
+      </div>
+    </header>
+
+    <!-- 3. Caption Block (Bottom Left) -->
+    <div class="vx-cap">
+      <div class="vx-count">
+        <span class="vx-roll-win" aria-hidden="true">
+          <span class="vx-roll-strip">
+            {% for item in vortex_items %}
+              <span>{{ "%02d"|format(loop.index) }}</span>
+            {% endfor %}
+          </span>
         </span>
-        <h1 class="display-4 fw-black lh-sm mb-3">
-          <span class="gradient-text">Train Smarter.</span><br />
-          Hire Real Trainers.<br />
-          Fuel Every Goal.
-        </h1>
-        <p class="lead text-muted-sf mb-4" style="max-width: 600px;">
-          SmartFit AI unites an interactive AI fitness coach, personalized workout &amp; Pakistani
-          budget meal planning, smart rescheduling, verified personal trainers, and a curated PKR
-          fitness store—all inside one unified platform.
-        </p>
-        <div class="d-flex flex-wrap gap-3 mb-4">
-          <a href="{{ url_for('dashboards.customer_dashboard') if current_user.is_authenticated else url_for('auth.register') }}" class="btn btn-lime">
-            <i class="fa-solid fa-rocket me-1"></i> Start Your Fitness Journey
-          </a>
-          <a href="{{ url_for('ai.assistant') }}" class="btn btn-purple">
-            <i class="fa-solid fa-robot me-1"></i> Try AI Fitness Assistant
-          </a>
-          <a href="{{ url_for('trainers.marketplace') }}" class="btn btn-outline-glass">
-            <i class="fa-solid fa-user-check me-1"></i> Find a Personal Trainer
-          </a>
-        </div>
+        <span>/ {{ "%02d"|format(vortex_items|length) }}</span>
       </div>
 
-      <div class="col-lg-5 hero-visual-card">
-        <div class="glass-card p-3">
-          <img
-            src="{{ url_for('static', filename='images/ai-fitness-coach.png') }}"
-            alt="SmartFit AI Neural Coaching Platform"
-            class="img-fluid rounded-4 mb-3"
-          />
-          <div class="d-flex justify-content-between align-items-center px-2 pb-1">
-            <div>
-              <div class="small text-lime fw-bold">Live Ecosystem Snapshot</div>
-              <div class="small text-muted-sf">AI Coaching · Trainer Bookings · PKR Store</div>
-            </div>
-            <a href="{{ url_for('ai.workout_generator') }}" class="btn btn-sm btn-lime">Try Generator</a>
+      <div class="vx-meta-stack">
+        {% for item in vortex_items %}
+          <div class="vx-meta-item {% if loop.first %}is-curr{% endif %}">
+            {{ item.category }} · {{ item.level }} · PKR {{ "{:,}".format(item.price_pkr) }}
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="vx-hint">Scroll to travel · click a card to inspect</div>
+
+      <div class="vx-title-stack">
+        {% for item in vortex_items %}
+          <div class="vx-title-item {% if loop.first %}is-curr{% endif %}">
+            <span class="vx-title-dot" style="background: {{ item.color }};"></span>
+            <span>{{ item.brand }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- 4. Vertical Progress Meter (Right Edge) -->
+    <div class="vx-meter" aria-label="Product progress">
+      <div class="vx-ticks">
+        {% for item in vortex_items %}
+          <button
+            type="button"
+            class="vx-tick {% if loop.first %}is-curr{% endif %}"
+            style="--tick-col: {{ item.color }};"
+            aria-label="Jump to {{ item.brand }}"
+          >
+            <span class="vx-tick-tip">{{ item.brand }}</span>
+          </button>
+        {% endfor %}
+      </div>
+      <div class="vx-bar" aria-hidden="true">
+        <div class="vx-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- 5. Follow Pill -->
+    <div class="vx-pill" id="vx-pill" aria-hidden="true">
+      <span class="vx-pill-inner">
+        <span class="vx-pill-dot"></span>
+        <span class="vx-pill-name"></span>
+        <span class="vx-pill-view">View</span>
+      </span>
+    </div>
+
+    <!-- 6. Case-Study / Product Quick-View Layer -->
+    <div class="vx-case" id="vx-case" role="dialog" aria-modal="true" aria-label="Product overview" inert>
+      <div class="vx-slot" aria-hidden="true"></div>
+      <div class="vx-panel">
+        <div class="vx-case-kicker">
+          <span class="vx-case-dot"></span>
+          <span class="vx-case-kicker-text"></span>
+        </div>
+        <h2 class="vx-case-brand"></h2>
+        <div class="vx-case-title"></div>
+        <p class="vx-case-desc"></p>
+
+        <div class="vx-case-stats">
+          <div data-stat="0">
+            <div class="vx-stat-val"></div>
+            <div class="vx-stat-lbl"></div>
+          </div>
+          <div data-stat="1">
+            <div class="vx-stat-val"></div>
+            <div class="vx-stat-lbl"></div>
           </div>
         </div>
+
+        <div class="vx-case-rows">
+          <div class="vx-case-row" data-row="0"><span>Focus</span><span></span></div>
+          <div class="vx-case-row" data-row="1"><span>Level</span><span></span></div>
+        </div>
+
+        <div class="vx-case-actions">
+          <a href="{{ url_for('store.catalog') }}" class="vx-cta-pill">
+            View product <span>↗</span>
+          </a>
+          <button type="button" class="vx-round-btn" data-case-prev aria-label="Previous product">‹</button>
+          <button type="button" class="vx-round-btn" data-case-next aria-label="Next product">›</button>
+        </div>
       </div>
+      <button type="button" class="vx-close-btn" aria-label="Close product view">×</button>
     </div>
 
-    <!-- 4. Fitness Statistics Section (Live DB counts) -->
-    <div class="row g-3 mt-4 pt-3">
-      <div class="col-6 col-md-3">
-        <div class="stat-tile">
-          <div class="stat-num">{{ stats.users_count }}</div>
-          <div class="small text-muted-sf">Registered Platform Members</div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="stat-tile">
-          <div class="stat-num">{{ stats.trainers_count }}</div>
-          <div class="small text-muted-sf">Approved Personal Trainers</div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="stat-tile">
-          <div class="stat-num">{{ stats.products_count }}</div>
-          <div class="small text-muted-sf">Fitness Store Products (PKR)</div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="stat-tile sf-reveal">
-          <div class="stat-num" data-count="{{ stats.bookings_count }}">{{ stats.bookings_count }}</div>
-          <div class="small text-muted-sf">Training Sessions Booked</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="text-center">
-      <div class="sf-scroll-cue">
-        <span>Scroll to explore</span>
-        <div class="sf-scroll-cue-line"></div>
+    <!-- 7. Index List Dialog -->
+    <div class="vx-index" id="vx-index" role="dialog" aria-label="Product index" inert>
+      <div class="vx-index-list">
+        {% for item in vortex_items %}
+          <button type="button" class="vx-idx-row {% if loop.first %}is-curr{% endif %}">
+            <span class="vx-idx-num">{{ "%02d"|format(loop.index) }}</span>
+            <span class="vx-idx-dot" style="background: {{ item.color }};"></span>
+            <span class="vx-idx-brand">{{ item.brand }}</span>
+            <span class="vx-idx-title">{{ item.title }}</span>
+            <span class="vx-idx-year">PKR {{ "{:,}".format(item.price_pkr) }}</span>
+          </button>
+        {% endfor %}
       </div>
     </div>
   </div>
-</section>
+</main>
 
-<!-- 5. AI Features Showcase -->
-<section class="container py-5">
-  <div class="text-center mb-5">
-    <span class="badge-purple mb-2 d-inline-block">Intelligent Fitness Suite</span>
-    <h2 class="fw-bold display-6">AI Features Built for Real Results</h2>
-    <p class="text-muted-sf mx-auto" style="max-width: 640px;">
-      Every AI module connects directly to your profile, workout history, and configurable Pakistani food pricing.
-    </p>
-  </div>
-
-  <div class="row g-4">
-    <div class="col-md-6 col-lg-4">
-      <div class="glass-card glass-card-hover p-4 h-100 d-flex flex-column">
-        <div class="fs-3 text-lime mb-3"><i class="fa-solid fa-comments"></i></div>
-        <h5 class="fw-bold">AI Fitness Assistant</h5>
-        <p class="text-muted-sf small flex-grow-1">
-          Ask natural-language questions about fat loss, weight gain, home workouts, or tight budgets with persistent chat history.
-        </p>
-        <a href="{{ url_for('ai.assistant') }}" class="text-lime fw-semibold small">Open AI Chat →</a>
-      </div>
-    </div>
-    <div class="col-md-6 col-lg-4">
-      <div class="glass-card glass-card-hover p-4 h-100 d-flex flex-column">
-        <div class="fs-3 text-purple mb-3"><i class="fa-solid fa-dumbbell"></i></div>
-        <h5 class="fw-bold">AI Workout Generator</h5>
-        <p class="text-muted-sf small flex-grow-1">
-          Build custom weekly splits tailored to your age, body stats, experience, available equipment, and daily time limit.
-        </p>
-        <a href="{{ url_for('ai.workout_generator') }}" class="text-purple fw-semibold small">Generate Workout →</a>
-      </div>
-    </div>
-    <div class="col-md-6 col-lg-4">
-      <div class="glass-card glass-card-hover p-4 h-100 d-flex flex-column">
-        <div class="fs-3 text-lime mb-3"><i class="fa-solid fa-bowl-food"></i></div>
-        <h5 class="fw-bold">Pakistani Budget Meal Planner</h5>
-        <p class="text-muted-sf small flex-grow-1">
-          Practical meal plans built around eggs, chicken, daal, roti, rice, oats, milk, and dahi—with PKR cost estimates and swaps.
-        </p>
-        <a href="{{ url_for('ai.meal_planner') }}" class="text-lime fw-semibold small">Plan Meals in PKR →</a>
-      </div>
-    </div>
-    <div class="col-md-6 col-lg-4">
-      <div class="glass-card glass-card-hover p-4 h-100 d-flex flex-column">
-        <div class="fs-3 text-purple mb-3"><i class="fa-solid fa-calendar-check"></i></div>
-        <h5 class="fw-bold">Smart Workout Rescheduler</h5>
-        <p class="text-muted-sf small flex-grow-1">
-          Missed a session? Safely shift missed workouts into remaining rest slots without overtraining or stacking double days.
-        </p>
-        <a href="{{ url_for('ai.workout_generator') }}" class="text-purple fw-semibold small">Manage Schedule →</a>
-      </div>
-    </div>
-    <div class="col-md-6 col-lg-4">
-      <div class="glass-card glass-card-hover p-4 h-100 d-flex flex-column">
-        <div class="fs-3 text-lime mb-3"><i class="fa-solid fa-chart-area"></i></div>
-        <h5 class="fw-bold">AI Progress Analyzer</h5>
-        <p class="text-muted-sf small flex-grow-1">
-          Log body weight, measurements, steps, and workouts to visualize Chart.js trends and receive practical AI insights.
-        </p>
-        <a href="{{ url_for('ai.progress_analyzer') }}" class="text-lime fw-semibold small">Track Progress →</a>
-      </div>
-    </div>
-    <div class="col-md-6 col-lg-4">
-      <div class="glass-card glass-card-hover p-4 h-100 d-flex flex-column">
-        <div class="fs-3 text-purple mb-3"><i class="fa-solid fa-handshake"></i></div>
-        <h5 class="fw-bold">AI Trainer &amp; Gear Matching</h5>
-        <p class="text-muted-sf small flex-grow-1">
-          Scikit-learn TF-IDF matching pairs you with verified local/online trainers and essential home or gym equipment.
-        </p>
-        <a href="{{ url_for('trainers.marketplace') }}" class="text-purple fw-semibold small">Explore Marketplace →</a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 6. How SmartFit AI Works -->
-<section class="py-5 border-top border-bottom" style="border-color: var(--border-glass) !important; background: rgba(16, 23, 38, 0.55);">
+<!-- Below the Vortex: Platform Overview (De-slopped Editorial Layout) -->
+<section class="sf-band">
   <div class="container">
-    <div class="text-center mb-5">
-      <span class="badge-lime mb-2 d-inline-block">Simple 3-Step Workflow</span>
-      <h2 class="fw-bold">How SmartFit AI Works</h2>
+    <div class="row align-items-end g-4 mb-5">
+      <div class="col-lg-7">
+        <span class="sf-kicker">SmartFit Platform · Pakistan</span>
+        <h2 class="sf-section-h">Built for training days,<br />not hype.</h2>
+      </div>
+      <div class="col-lg-5 d-flex flex-wrap gap-2 justify-content-lg-end">
+        <a href="{{ url_for('store.catalog') }}" class="btn btn-lime">Browse Store ({{ stats.products_count }})</a>
+        <a href="{{ url_for('trainers.marketplace') }}" class="btn btn-outline-glass">Find a Trainer</a>
+        <a href="{{ url_for('dashboards.customer_dashboard') if current_user.is_authenticated else url_for('auth.register') }}" class="btn btn-outline-glass">
+          {{ 'Open Dashboard' if current_user.is_authenticated else 'Create Account' }}
+        </a>
+      </div>
     </div>
+
+    <div class="row g-3 mb-5">
+      <div class="col-6 col-md-3">
+        <div class="stat-tile sf-reveal-item">
+          <div class="stat-num">{{ stats.users_count }}</div>
+          <div class="small text-muted-sf">Active Members</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-tile sf-reveal-item">
+          <div class="stat-num">{{ stats.trainers_count }}</div>
+          <div class="small text-muted-sf">Verified Coaches</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-tile sf-reveal-item">
+          <div class="stat-num">{{ stats.products_count }}</div>
+          <div class="small text-muted-sf">Products in PKR</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-tile sf-reveal-item">
+          <div class="stat-num">{{ stats.bookings_count }}</div>
+          <div class="small text-muted-sf">Sessions Booked</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-4">
+        <div class="sf-cell sf-reveal-item">
+          <div class="sf-cell-num">01 / TRAINING</div>
+          <h5 class="fw-bold mb-2">Weekly Workout Planner</h5>
+          <p class="text-muted-sf small flex-grow-1">
+            Structured splits built around your available equipment, experience level, and session length—with safe rest-day swaps when life gets busy.
+          </p>
+          <a href="{{ url_for('ai.workout_generator') }}" class="small fw-semibold">Open Planner →</a>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="sf-cell sf-reveal-item">
+          <div class="sf-cell-num">02 / NUTRITION</div>
+          <h5 class="fw-bold mb-2">Pakistani Budget Meal Planner</h5>
+          <p class="text-muted-sf small flex-grow-1">
+            Daily menus built on local staples—eggs, chicken breast, daal, roti, basmati rice, dahi, and oats—priced in PKR with protein estimates.
+          </p>
+          <a href="{{ url_for('ai.meal_planner') }}" class="small fw-semibold">Plan Meals →</a>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="sf-cell sf-reveal-item">
+          <div class="sf-cell-num">03 / COACHING</div>
+          <h5 class="fw-bold mb-2">Fitness Chat &amp; Progress Log</h5>
+          <p class="text-muted-sf small flex-grow-1">
+            Ask practical questions on training or budget nutrition, and log weight, waist, and step history to review weekly trends.
+          </p>
+          <a href="{{ url_for('ai.assistant') }}" class="small fw-semibold">Open Chat →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sf-band">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+      <div>
+        <span class="sf-kicker">Coaches</span>
+        <h2 class="sf-section-h mb-0">Verified Personal Trainers</h2>
+      </div>
+      <a href="{{ url_for('trainers.marketplace') }}" class="btn btn-outline-glass btn-sm">All Trainers →</a>
+    </div>
+
     <div class="row g-4">
-      <div class="col-md-4">
-        <div class="glass-card p-4 text-center h-100">
-          <div class="badge-lime d-inline-block mb-3">Step 01</div>
-          <h5 class="fw-bold">Set Your Profile &amp; Budget</h5>
-          <p class="text-muted-sf small mb-0">
-            Register as a Customer or Personal Trainer, enter your fitness goal, equipment, and daily PKR food budget.
-          </p>
+      {% for t in featured_trainers %}
+        <div class="col-md-4">
+          <div class="sf-cell sf-reveal-item">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              {% if t.user.avatar_path %}
+                <img src="{{ url_for('static', filename=t.user.avatar_path) }}" alt="{{ t.user.full_name }}" class="avatar-circle" />
+              {% else %}
+                <div class="avatar-circle">{{ t.user.full_name[:1] }}</div>
+              {% endif %}
+              <div>
+                <h5 class="fw-bold mb-0">{{ t.user.full_name }}</h5>
+                <small class="text-muted-sf">{{ t.city }} · {{ t.years_experience }} yrs exp</small>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              {% if t.is_demo_seed %}
+                <span class="badge-purple">Demo Profile</span>
+              {% else %}
+                <span class="badge-lime">Verified</span>
+              {% endif %}
+              <span class="badge-purple">{{ t.training_type|capitalize }}</span>
+            </div>
+            <p class="small text-muted-sf flex-grow-1">{{ t.bio[:120] }}{% if t.bio|length > 120 %}...{% endif %}</p>
+            <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary border-opacity-25">
+              <div>
+                <div class="fw-bold">{{ t.session_price_pkr|pkr }}</div>
+                <small class="text-muted-sf">★ {{ "%.1f"|format(t.average_rating) }} ({{ t.total_reviews }})</small>
+              </div>
+              <a href="{{ url_for('trainers.trainer_detail', trainer_id=t.id) }}" class="btn btn-outline-glass btn-sm">View Profile</a>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="col-md-4">
-        <div class="glass-card p-4 text-center h-100">
-          <div class="badge-purple d-inline-block mb-3">Step 02</div>
-          <h5 class="fw-bold">Generate AI Plans &amp; Book Coaches</h5>
-          <p class="text-muted-sf small mb-0">
-            Create weekly workouts, Pakistani meal plans, and book verified online or in-person trainers with conflict-free slots.
-          </p>
-        </div>
-      </div>
-      <div class="col-md-4">
-        <div class="glass-card p-4 text-center h-100">
-          <div class="badge-lime d-inline-block mb-3">Step 03</div>
-          <h5 class="fw-bold">Track Analytics &amp; Upgrade Gear</h5>
-          <p class="text-muted-sf small mb-0">
-            Log weekly measurements, reschedule missed days safely, and order dumbbells, mats, or accessories in PKR.
-          </p>
-        </div>
-      </div>
+      {% else %}
+        <div class="col-12"><div class="sf-cell text-center text-muted-sf">No approved trainers available yet.</div></div>
+      {% endfor %}
     </div>
   </div>
 </section>
 
-<!-- 7. Featured Personal Trainers -->
-<section class="container py-5">
-  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-    <div>
-      <span class="badge-purple mb-2 d-inline-block">Verified Marketplace</span>
-      <h2 class="fw-bold mb-0">Featured Personal Trainers</h2>
-    </div>
-    <a href="{{ url_for('trainers.marketplace') }}" class="btn btn-outline-glass btn-sm">Browse All Trainers →</a>
-  </div>
-
-  <div class="row g-4">
-    {% for t in featured_trainers %}
-      <div class="col-md-4">
-        <div class="glass-card glass-card-hover p-4 h-100 d-flex flex-column">
-          <div class="d-flex align-items-center gap-3 mb-3">
-            {% if t.user.avatar_path %}
-              <img src="{{ url_for('static', filename=t.user.avatar_path) }}" alt="{{ t.user.full_name }}" class="avatar-circle" />
-            {% else %}
-              <div class="avatar-circle">{{ t.user.full_name[:1] }}</div>
-            {% endif %}
-            <div>
-              <h5 class="fw-bold mb-0">{{ t.user.full_name }}</h5>
-              <small class="text-muted-sf">{{ t.city }} · {{ t.years_experience }} yrs exp</small>
-            </div>
-          </div>
-          <div class="d-flex flex-wrap gap-2 mb-2">
-            {% if t.is_demo_seed %}
-              <span class="badge bg-secondary">Demo Seed Profile</span>
-            {% else %}
-              <span class="badge-lime">Verified Coach</span>
-            {% endif %}
-            <span class="badge-purple">{{ t.training_type|capitalize }}</span>
-          </div>
-          <p class="small text-muted-sf flex-grow-1">{{ t.bio[:115] }}{% if t.bio|length > 115 %}...{% endif %}</p>
-          <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary border-opacity-25">
-            <div>
-              <div class="fw-bold text-lime">{{ t.session_price_pkr|pkr }}</div>
-              <small class="text-muted-sf">★ {{ "%.1f"|format(t.average_rating) }} ({{ t.total_reviews }})</small>
-            </div>
-            <a href="{{ url_for('trainers.trainer_detail', trainer_id=t.id) }}" class="btn btn-purple btn-sm">View Profile</a>
-          </div>
-        </div>
+<section class="sf-band">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+      <div>
+        <span class="sf-kicker">Storefront</span>
+        <h2 class="sf-section-h mb-0">Featured Equipment</h2>
       </div>
-    {% else %}
-      <div class="col-12"><div class="glass-card p-4 text-center text-muted-sf">No approved trainers available yet.</div></div>
-    {% endfor %}
-  </div>
-</section>
-
-<!-- 8. Featured Fitness Products -->
-<section class="container py-5">
-  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-    <div>
-      <span class="badge-lime mb-2 d-inline-block">SmartFit Store</span>
-      <h2 class="fw-bold mb-0">Featured Fitness Products</h2>
-    </div>
-    <a href="{{ url_for('store.catalog') }}" class="btn btn-outline-glass btn-sm">Explore Full Store →</a>
-  </div>
-
-  <div class="row g-4">
-    {% for p in featured_products %}
-      <div class="col-sm-6 col-lg-3">
-        <div class="glass-card glass-card-hover h-100 d-flex flex-column overflow-hidden">
-          <img src="{{ url_for('static', filename=p.image_path) }}" alt="{{ p.name }}" class="product-thumb" />
-          <div class="p-3 d-flex flex-column flex-grow-1">
-            <span class="small text-purple fw-semibold mb-1">{{ p.category.name }}</span>
-            <h6 class="fw-bold mb-2">{{ p.name }}</h6>
-            <p class="small text-muted-sf flex-grow-1">{{ p.short_description[:75] }}...</p>
-            <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-25">
-              <span class="fw-bold text-lime">{{ p.price_pkr|pkr }}</span>
-              <a href="{{ url_for('store.product_detail', product_id=p.id) }}" class="btn btn-sm btn-outline-glass">Details</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    {% endfor %}
-  </div>
-</section>
-
-<!-- 9. Customer Testimonials & 10. Pricing / Service Info -->
-<section class="container py-5">
-  <div class="row g-4">
-    <div class="col-lg-6">
-      <div class="glass-card p-4 h-100">
-        <span class="badge-purple mb-2 d-inline-block">Community Feedback</span>
-        <h3 class="fw-bold mb-4">What Members Love</h3>
-        <div class="d-grid gap-3">
-          <div class="p-3 rounded-3" style="background: rgba(11,16,27,0.6); border: 1px solid var(--border-glass);">
-            <p class="small mb-1">
-              "The Pakistani Meal Planner built a high-protein routine with boiled eggs, daal, and chicken under PKR 850/day without imported supplements."
-            </p>
-            <small class="text-lime fw-semibold">— Ali R., Lahore</small>
-          </div>
-          <div class="p-3 rounded-3" style="background: rgba(11,16,27,0.6); border: 1px solid var(--border-glass);">
-            <p class="small mb-1">
-              "Being able to compare trainers in Islamabad, check real time slots, and reschedule missed workouts kept me consistent during exams."
-            </p>
-            <small class="text-purple fw-semibold">— Ayesha M., Islamabad</small>
-          </div>
-        </div>
-      </div>
+      <a href="{{ url_for('store.catalog') }}" class="btn btn-outline-glass btn-sm">Full Catalog →</a>
     </div>
 
-    <div class="col-lg-6">
-      <div class="glass-card p-4 h-100">
-        <span class="badge-lime mb-2 d-inline-block">Transparent Pricing</span>
-        <h3 class="fw-bold mb-4">Platform Service Tiers</h3>
-        <div class="d-grid gap-3">
-          <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background: rgba(11,16,27,0.6); border: 1px solid var(--border-glass);">
-            <div>
-              <h6 class="fw-bold mb-0">SmartFit AI Core Suite</h6>
-              <small class="text-muted-sf">Assistant, Workout Generator, Meal Planner &amp; Progress Charts</small>
+    <div class="row g-4">
+      {% for p in featured_products %}
+        <div class="col-sm-6 col-lg-3">
+          <div class="glass-card glass-card-hover sf-product-card sf-reveal-item h-100 d-flex flex-column overflow-hidden">
+            <a href="{{ url_for('store.product_detail', product_id=p.id) }}" class="overflow-hidden">
+              <img src="{{ url_for('static', filename=p.image_path) }}" alt="{{ p.name }}" class="product-thumb" />
+            </a>
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <span class="small text-muted-sf mb-1">{{ p.category.name }}</span>
+              <h6 class="fw-bold mb-2">{{ p.name }}</h6>
+              <p class="small text-muted-sf flex-grow-1">{{ p.short_description[:72] }}...</p>
+              <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-25">
+                <span class="fw-bold text-lime">{{ p.price_pkr|pkr }}</span>
+                <a href="{{ url_for('store.product_detail', product_id=p.id) }}" class="btn btn-sm btn-outline-glass">Details</a>
+              </div>
             </div>
-            <span class="badge-lime">Free Account</span>
-          </div>
-          <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background: rgba(11,16,27,0.6); border: 1px solid var(--border-glass);">
-            <div>
-              <h6 class="fw-bold mb-0">Personal Trainer Sessions</h6>
-              <small class="text-muted-sf">Pay-per-session online or physical coaching set by verified trainers</small>
-            </div>
-            <span class="badge-purple">From PKR 1,800</span>
-          </div>
-          <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background: rgba(11,16,27,0.6); border: 1px solid var(--border-glass);">
-            <div>
-              <h6 class="fw-bold mb-0">SmartFit Gear Delivery</h6>
-              <small class="text-muted-sf">Cash on Delivery or Demo Card Checkout · Free shipping ≥ PKR 10,000</small>
-            </div>
-            <span class="badge-lime">PKR 350 Flat</span>
           </div>
         </div>
-      </div>
+      {% endfor %}
     </div>
   </div>
 </section>
 
-<!-- 11. FAQ Section -->
-<section class="container py-5">
-  <div class="text-center mb-4">
-    <span class="badge-purple mb-2 d-inline-block">FAQ</span>
-    <h2 class="fw-bold">Frequently Asked Questions</h2>
-  </div>
-  <div class="accordion mx-auto" id="faqAccordion" style="max-width: 820px;">
-    <div class="accordion-item bg-transparent border border-secondary border-opacity-25 mb-2 rounded-3 overflow-hidden">
-      <h2 class="accordion-header">
-        <button class="accordion-button bg-dark text-light" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
-          Are the Pakistani meal plan prices and calories exact?
-        </button>
-      </h2>
-      <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
-        <div class="accordion-body text-muted-sf small">
-          No—SmartFit AI clearly labels all food costs and macros as estimates derived from a configurable reference food table in the database, which admins can update anytime.
-        </div>
+<section class="sf-band">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <span class="sf-kicker">Questions</span>
+        <h2 class="sf-section-h">Common Details</h2>
+        <p class="text-muted-sf small">
+          Clear answers on meal cost benchmarks, trainer verification, and nationwide PKR shipping.
+        </p>
       </div>
-    </div>
-    <div class="accordion-item bg-transparent border border-secondary border-opacity-25 mb-2 rounded-3 overflow-hidden">
-      <h2 class="accordion-header">
-        <button class="accordion-button collapsed bg-dark text-light" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
-          How are personal trainers verified before appearing in the marketplace?
-        </button>
-      </h2>
-      <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-        <div class="accordion-body text-muted-sf small">
-          Newly registered trainers start in "pending" status until an Admin reviews their qualifications and uploaded certifications. Seeded demo trainers are clearly marked with a "Demo Seed Profile" badge.
-        </div>
-      </div>
-    </div>
-    <div class="accordion-item bg-transparent border border-secondary border-opacity-25 rounded-3 overflow-hidden">
-      <h2 class="accordion-header">
-        <button class="accordion-button collapsed bg-dark text-light" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
-          What happens if no Gemini or OpenAI API key is set?
-        </button>
-      </h2>
-      <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-        <div class="accordion-body text-muted-sf small">
-          SmartFit AI supports Vercel AI Gateway, Gemini, or OpenAI through server-side environment variables. When no live provider is configured, the app transparently informs you and engages structured fallback builders so no page crashes.
+      <div class="col-lg-7">
+        <div class="accordion" id="faqAccordion">
+          <div class="accordion-item bg-transparent border border-secondary border-opacity-25 mb-2 rounded-3 overflow-hidden">
+            <h2 class="accordion-header">
+              <button class="accordion-button bg-transparent text-reset fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                Are the Pakistani meal plan prices and calories exact?
+              </button>
+            </h2>
+            <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted-sf small">
+                Food costs and macros are practical reference estimates derived from a configurable database table that admins can update as market rates shift.
+              </div>
+            </div>
+          </div>
+          <div class="accordion-item bg-transparent border border-secondary border-opacity-25 mb-2 rounded-3 overflow-hidden">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed bg-transparent text-reset fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                How are personal trainers verified before listing?
+              </button>
+            </h2>
+            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted-sf small">
+                New trainer accounts start as pending until an admin reviews their credentials and uploaded certifications. Seeded sample trainers are marked as Demo Profiles.
+              </div>
+            </div>
+          </div>
+          <div class="accordion-item bg-transparent border border-secondary border-opacity-25 rounded-3 overflow-hidden">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed bg-transparent text-reset fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                How does gear delivery across Pakistan work?
+              </button>
+            </h2>
+            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted-sf small">
+                Standard delivery is PKR 350 flat nationwide, with free shipping on orders of PKR 10,000 or more. Cash on Delivery is supported at checkout.
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -387,208 +443,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/CustomEase.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script type="module">
-  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-  // 1. Lenis Smooth Scroll + GSAP ScrollTrigger Choreography
-  if (window.gsap && window.ScrollTrigger) {
-    gsap.registerPlugin(ScrollTrigger, CustomEase);
-    CustomEase.create('sfEase', 'M0,0 C0.32,0.02 0,1 1,1');
-
-    if (window.Lenis) {
-      const lenis = new Lenis({
-        duration: 1.5,
-        easing: (t) => 1 - Math.pow(1 - t, 3),
-        smoothWheel: true,
-      });
-      lenis.on('scroll', ScrollTrigger.update);
-      gsap.ticker.add((time) => lenis.raf(time * 1000));
-      gsap.ticker.lagSmoothing(0);
-    }
-
-    // Top Scroll Progress Bar
-    gsap.to('#sf-scroll-progress', {
-      scaleX: 1,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: document.body,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 0.3,
-      },
-    });
-
-    // Hero Entrance & Scrubbed Parallax
-    gsap.from('.hero-stagger > *', {
-      y: 28,
-      opacity: 0,
-      duration: 0.85,
-      stagger: 0.1,
-      ease: 'sfEase',
-    });
-    gsap.from('.hero-visual-card', {
-      y: 36,
-      scale: 0.96,
-      opacity: 0,
-      duration: 1,
-      delay: 0.15,
-      ease: 'sfEase',
-    });
-    gsap.to('.hero-visual-card', {
-      y: -36,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: '#hero-section',
-        start: 'top top',
-        end: 'bottom top',
-        scrub: 1.2,
-      },
-    });
-
-    // Scroll-Triggered Card & Section Stagger Reveals
-    document.querySelectorAll('section.container').forEach((sec) => {
-      const cards = sec.querySelectorAll('.glass-card');
-      if (cards.length) {
-        gsap.from(cards, {
-          y: 32,
-          opacity: 0,
-          duration: 0.75,
-          stagger: 0.08,
-          ease: 'sfEase',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: sec,
-            start: 'top 82%',
-            once: true,
-          },
-        });
-      }
-    });
-
-    gsap.from('.stat-tile', {
-      y: 24,
-      opacity: 0,
-      duration: 0.7,
-      stagger: 0.08,
-      ease: 'sfEase',
-      clearProps: 'transform,opacity',
-      scrollTrigger: {
-        trigger: '.stat-tile',
-        start: 'top 90%',
-        once: true,
-      },
-    });
-  }
-
-  // 2. Subtle Interactive 3D Hero Particle & Orbital Ring Field (Three.js r160)
-  const canvas = document.getElementById('hero-3d-canvas');
-  const heroSec = document.getElementById('hero-section');
-  if (canvas && heroSec) {
-    try {
-      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-      renderer.setSize(heroSec.clientWidth, heroSec.clientHeight);
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(45, heroSec.clientWidth / heroSec.clientHeight, 0.1, 100);
-      camera.position.set(0, 0, 14);
-
-      const group = new THREE.Group();
-      scene.add(group);
-
-      // Orbital energy rings (electric purple + lime)
-      const ringGeo1 = new THREE.TorusGeometry(4.4, 0.025, 12, 96);
-      const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.34 });
-      const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
-      ring1.rotation.set(0.6, 0.4, 0);
-      ring1.position.set(3.2, 0.2, -1);
-      group.add(ring1);
-
-      const ringGeo2 = new THREE.TorusGeometry(3.2, 0.02, 12, 84);
-      const ringMat2 = new THREE.MeshBasicMaterial({ color: 0xa3ff12, transparent: true, opacity: 0.28 });
-      const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
-      ring2.rotation.set(-0.5, 0.8, 0.2);
-      ring2.position.set(3.2, 0.2, -1);
-      group.add(ring2);
-
-      // Floating kinetic particles
-      const count = 260;
-      const pos = new Float32Array(count * 3);
-      const cols = new Float32Array(count * 3);
-      const cLime = new THREE.Color(0xa3ff12);
-      const cPurple = new THREE.Color(0x8b5cf6);
-      for (let i = 0; i < count; i++) {
-        pos[i * 3] = (Math.random() - 0.5) * 24;
-        pos[i * 3 + 1] = (Math.random() - 0.5) * 14;
-        pos[i * 3 + 2] = (Math.random() - 0.5) * 10;
-        const c = i % 3 === 0 ? cLime : cPurple;
-        cols[i * 3] = c.r;
-        cols[i * 3 + 1] = c.g;
-        cols[i * 3 + 2] = c.b;
-      }
-      const pGeo = new THREE.BufferGeometry();
-      pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      pGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-      const pMat = new THREE.PointsMaterial({
-        size: 0.08,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.72,
-        blending: THREE.AdditiveBlending,
-      });
-      const particles = new THREE.Points(pGeo, pMat);
-      group.add(particles);
-
-      const pointer = { x: 0, y: 0 };
-      const smooth = { x: 0, y: 0 };
-      window.addEventListener('pointermove', (e) => {
-        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      });
-
-      window.addEventListener('resize', () => {
-        const w = heroSec.clientWidth;
-        const h = heroSec.clientHeight;
-        camera.aspect = w / Math.max(1, h);
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
-      });
-
-      let scrollBoost = 0;
-      if (window.ScrollTrigger) {
-        ScrollTrigger.create({
-          trigger: heroSec,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: true,
-          onUpdate: (self) => {
-            scrollBoost = self.progress;
-          },
-        });
-      }
-
-      const animate = (t) => {
-        requestAnimationFrame(animate);
-        const sec = t * 0.001;
-        smooth.x += (pointer.x - smooth.x) * 0.04;
-        smooth.y += (pointer.y - smooth.y) * 0.04;
-
-        ring1.rotation.z = sec * 0.14 + scrollBoost * 1.4;
-        ring2.rotation.z = -sec * 0.18 - scrollBoost * 1.1;
-        particles.rotation.y = sec * 0.03 + smooth.x * 0.14;
-        particles.rotation.x = smooth.y * 0.08;
-        camera.position.z = 14 - scrollBoost * 3.5;
-
-        renderer.render(scene, camera);
-      };
-      requestAnimationFrame(animate);
-    } catch {
-      // Gracefully skip 3D canvas if WebGL context is unavailable
-    }
-  }
-</script>
+<script type="module" src="{{ url_for('static', filename='js/vortex.js') }}"></script>
 {% endblock %}

@@ -5,15 +5,15 @@
 <section class="page-header">
   <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
-      <span class="badge-lime mb-2 d-inline-block">Conversational AI Coach</span>
-      <h1 class="fw-bold mb-1">AI Fitness Assistant</h1>
+      <span class="sf-kicker mb-1">Coaching Chat</span>
+      <h1 class="fw-bold mb-1">Fitness Assistant</h1>
       <p class="text-muted-sf mb-0">
-        Ask any training, weight, or Pakistani budget diet question. Built with configurable LLM integration and medical safety guardrails.
+        Ask training, recovery, or Pakistani budget nutrition questions with saved conversation history.
       </p>
     </div>
     <div class="text-end">
       <span class="badge {% if ai_status.configured %}badge-lime{% else %}badge-purple{% endif %}">
-        AI Engine: {{ ai_status.provider }} ({{ ai_status.model }})
+        {{ ai_status.provider }} ({{ ai_status.model }})
       </span>
     </div>
   </div>
@@ -72,7 +72,7 @@
           ] %}
           {% for q in prompts %}
             <button type="button" class="btn btn-sm btn-outline-glass text-start suggested-q" data-q="{{ q }}">
-              <i class="fa-solid fa-sparkles text-lime me-1"></i> {{ q }}
+              {{ q }}
             </button>
           {% endfor %}
         </div>

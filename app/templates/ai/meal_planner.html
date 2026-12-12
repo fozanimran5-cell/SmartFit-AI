@@ -4,14 +4,14 @@
 <section class="page-header">
   <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
-      <span class="badge-lime mb-2 d-inline-block">Local Nutrition · PKR Cost Estimates</span>
+      <span class="sf-kicker mb-1">Local Nutrition · PKR Estimates</span>
       <h1 class="fw-bold mb-1">Pakistani Budget Meal Planner</h1>
       <p class="text-muted-sf mb-0">
-        Affordable daily &amp; weekly meals using eggs, chicken, daal, roti, rice, milk, yogurt, oats, and seasonal produce.
+        Daily and weekly meals built around eggs, chicken, daal, roti, rice, milk, yogurt, and oats.
       </p>
     </div>
     <span class="badge {% if ai_status.configured %}badge-lime{% else %}badge-purple{% endif %}">
-      Engine: {{ ai_status.provider }}
+      {{ ai_status.provider }}
     </span>
   </div>
 </section>

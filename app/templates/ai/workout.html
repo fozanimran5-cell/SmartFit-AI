@@ -5,14 +5,14 @@
 <section class="page-header">
   <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
-      <span class="badge-purple mb-2 d-inline-block">Personalized Training Plans</span>
-      <h1 class="fw-bold mb-1">AI Workout Generator &amp; Smart Rescheduler</h1>
+      <span class="sf-kicker mb-1">Training Schedule</span>
+      <h1 class="fw-bold mb-1">Workout Planner &amp; Rescheduler</h1>
       <p class="text-muted-sf mb-0">
-        Create, save, edit, complete, and safely reschedule weekly training plans around your body stats and equipment.
+        Build, edit, track, and safely reschedule weekly training splits around your equipment and time.
       </p>
     </div>
     <span class="badge {% if ai_status.configured %}badge-lime{% else %}badge-purple{% endif %}">
-      Engine: {{ ai_status.provider }}
+      {{ ai_status.provider }}
     </span>
   </div>
 </section>
@@ -89,7 +89,7 @@
           </div>
 
           <button type="submit" class="btn btn-lime w-100">
-            <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Generate &amp; Save Workout Plan
+            Generate &amp; Save Plan
           </button>
         </form>
 

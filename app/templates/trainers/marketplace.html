@@ -5,23 +5,23 @@
 <section class="page-header">
   <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
-      <span class="badge-purple mb-2 d-inline-block">Verified Coaches · Online &amp; Physical</span>
+      <span class="sf-kicker mb-1">Coaches · Online &amp; In-Person</span>
       <h1 class="fw-bold mb-1">Personal Trainer Marketplace</h1>
       <p class="text-muted-sf mb-0">
-        Search certified coaches across Pakistan, filter by city, specialization, PKR price &amp; rating, compare trainers, and book real slots.
+        Filter certified coaches across Pakistan by city, specialization, PKR rate, and rating.
       </p>
     </div>
     <button class="btn btn-lime btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#aiTrainerMatcher">
-      <i class="fa-solid fa-wand-magic-sparkles me-1"></i> AI Trainer Match
+      Coach Matcher
     </button>
   </div>
 </section>
 
 <section class="container py-4">
-  <!-- AI Trainer Matching Panel -->
+  <!-- Trainer Matching Panel -->
   <div class="collapse {% if ai_matches %}show{% endif %} mb-4" id="aiTrainerMatcher">
-    <div class="glass-card p-4 border-primary">
-      <h5 class="fw-bold mb-3"><i class="fa-solid fa-robot text-lime me-2"></i>AI Trainer Matching (TF-IDF + Location &amp; Budget)</h5>
+    <div class="glass-card p-4">
+      <h5 class="fw-bold mb-3">Match by Goal, City &amp; Budget</h5>
       <form method="GET" class="row g-2 align-items-end">
         <input type="hidden" name="ai_match" value="1" />
         <div class="col-md-3">
