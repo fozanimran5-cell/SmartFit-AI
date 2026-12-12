@@ -7,13 +7,23 @@ from app.extensions import csrf, db, login_manager, migrate
 
 
 def create_app(config_class=Config, seed_on_startup: bool = True) -> Flask:
-    app = Flask(__name__, instance_relative_config=True)
+    instance_dir = "/tmp/smartfit_instance" if os.environ.get("VERCEL") else None
+    app = (
+        Flask(__name__, instance_path=instance_dir, instance_relative_config=False)
+        if instance_dir
+        else Flask(__name__, instance_relative_config=True)
+    )
     app.config.from_object(config_class)
 
-    # Ensure instance & upload folders exist
-    os.makedirs(app.instance_path, exist_ok=True)
-    for sub in ("avatars", "certifications", "products"):
-        os.makedirs(os.path.join(app.config["UPLOAD_FOLDER"], sub), exist_ok=True)
+    # Ensure instance & upload folders exist (safe on read-only serverless filesystems)
+    for folder in (
+        app.instance_path,
+        *(os.path.join(app.config["UPLOAD_FOLDER"], sub) for sub in ("avatars", "certifications", "products")),
+    ):
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except OSError:
+            pass
 
     db.init_app(app)
     login_manager.init_app(app)

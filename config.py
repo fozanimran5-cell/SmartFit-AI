@@ -3,6 +3,7 @@ from datetime import timedelta
 from dotenv import load_dotenv
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+IS_VERCEL = bool(os.environ.get("VERCEL"))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 load_dotenv(os.path.join(BASE_DIR, ".env.local"), override=True)
 
@@ -12,7 +13,9 @@ class Config:
 
     SECRET_KEY = os.environ.get("SECRET_KEY") or "smartfit-dev-secret-change-in-production"
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or (
-        "sqlite:///" + os.path.join(BASE_DIR, "instance", "smartfit_ai.db")
+        "sqlite:////tmp/smartfit_ai.db"
+        if IS_VERCEL
+        else "sqlite:///" + os.path.join(BASE_DIR, "instance", "smartfit_ai.db")
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
@@ -29,7 +32,11 @@ class Config:
 
     # File Upload Limits
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH_MB", "5")) * 1024 * 1024
-    UPLOAD_FOLDER = os.path.join(BASE_DIR, "app", "static", "uploads")
+    UPLOAD_FOLDER = (
+        "/tmp/smartfit_uploads"
+        if IS_VERCEL
+        else os.path.join(BASE_DIR, "app", "static", "uploads")
+    )
     ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
     ALLOWED_DOC_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "pdf"}
 
