@@ -1,10 +1,7 @@
 {
   "functions": {
     "api/**/*.py": {
-      "includeFiles": "{app/**,config.py,requirements.txt,data/**,instance/**}"
+      "includeFiles": "{app/**,config.py,requirements.txt,data/**}"
     }
-  },
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index" }
-  ]
+  }
 }
